@@ -11,6 +11,8 @@
     nsExec::ExecToLog 'schtasks.exe /Create /TN "PulseViewSensorsBridge" /SC ONLOGON /RL HIGHEST /TR "\"$INSTDIR\resources\assets\lhm\PulseViewSensors.exe\" --port 47891 --service" /F'
     nsExec::ExecToLog 'schtasks.exe /Run /TN "PulseViewSensorsBridge"'
   skipSensorsTask:
+  ; Обновляем кэш иконок Проводника Windows для ярлыка на рабочем столе
+  nsExec::ExecToLog 'ie4uinit.exe -show'
 !macroend
 
 !macro customUnInstall
