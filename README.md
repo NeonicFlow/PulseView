@@ -1,40 +1,55 @@
-# PulseView — Системный монитор ПК для Windows 10/11 (x64)
+<div align="center">
 
-**Слоган:** *«Точный пульс вашего железа — без лишнего шума»*
+# PulseView
 
-## Сборка и запуск
+**Системный монитор ПК и оверлей для Windows 10/11 (x64)**
 
-1. Установите зависимости (требуется Node.js 18+ LTS):
-   ```powershell
-   npm install
-   ```
-2. Сгенерируйте многоразмерный `.ico` и иконки для трея из SVG-исходников:
-   ```powershell
-   npm run build:icon
-   ```
-3. Запуск в режиме разработки:
-   ```powershell
-   npm run dev
-   ```
-4. Проверка типов и сборка NSIS-установщика (`dist/`):
-   ```powershell
-   npm run typecheck
-   npm run build:win
-   ```
+*«Точный пульс вашего железа — без лишнего шума»*
 
-## Настройка LibreHardwareMonitor как службы Windows (для температур CPU без постоянного UAC)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20(x64)-0078D4?style=flat-square&logo=windows)](../../releases)
+[![Version](https://img.shields.io/badge/Версия-1.0.0-16C60C?style=flat-square)](../../releases)
+[![Author](https://img.shields.io/badge/Разработчик-neonicflow-242424?style=flat-square)](https://neonicflow.ru)
 
-На Windows чтение MSR-регистров и датчиков Super I/O требует драйвера уровня ядра (`WinRing0`), который недоступен без прав администратора. Чтобы PulseView оставался в безопасном режиме `requestedExecutionLevel: asInvoker` и не запрашивал UAC при каждом запуске:
+</div>
 
-1. Скачайте **LibreHardwareMonitor** и распакуйте в `C:\Program Files\LibreHardwareMonitor\`.
-2. Установите его как службу Windows с помощью **NSSM** (или встроенного планировщика задач от имени `SYSTEM`):
-   ```powershell
-   # Вариант через Планировщик задач (запуск при старте системы с наивысшими правами без UAC-окна)
-   $action = New-ScheduledTaskAction -Execute "C:\Program Files\LibreHardwareMonitor\LibreHardwareMonitor.exe" -Argument "/minimized"
-   $trigger = New-ScheduledTaskTrigger -AtStartup
-   $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-   Register-ScheduledTask -TaskName "LibreHardwareMonitorService" -Action $action -Trigger $trigger -Principal $principal
-   Start-ScheduledTask -TaskName "LibreHardwareMonitorService"
-   ```
-3. В самом LibreHardwareMonitor включите публикацию WMI (`Options → Remote Web Server` не обязателен; WMI-провайдер `root\LibreHardwareMonitor` активен автоматически).
-4. PulseView автоматически обнаружит пространство имён `root\LibreHardwareMonitor` и начнёт считывать температуры ядер CPU, чипсета и скорости вентиляторов без повышения собственных прав.
+---
+
+## Возможности
+
+| Раздел | Что показывает и умеет |
+| :--- | :--- |
+| **Обзор** | Сводка нагрузки CPU, GPU, RAM и VRAM, модель устройства и ОС, профиль пользователя, диски и живые графики |
+| **Комплектующие** | Подробно о процессоре (потоки и частоты), видеокартах (**дискретная и встроенная**), модулях ОЗУ, материнской плате и BIOS, накопителях (ресурс SSD, TBW, SMART), сети (Wi-Fi, шлюз, DNS, ping, TCP) и периферии с батареей |
+| **Температуры** | Поядерные температуры и частоты CPU, GPU и дисков, мощность и напряжения, переключение **°C / °F**, сброс пиков и запись лога в **CSV** |
+| **Плавающий оверлей** | Поверх окон и игр: **CPU, GPU, RAM, FPS, сеть и время**; размеры **S / M / L**, прозрачность, быстрые позиции и **закрепление на экране** (сквозные клики) |
+| **Процессы** | Группировка процессов одного приложения с суммарным потреблением RAM и CPU, поиск и управление процессами |
+| **USB и Мониторы** | Список подключённых USB-устройств с фильтрами и VID:PID, визуальная схема и точные параметры дисплеев (диагональ, Гц, порт) |
+| **Экспорт и копирование** | Быстрое копирование отдельных параметров и целых блоков, экспорт системного отчёта в **JSON** и **PDF** |
+
+---
+
+## Установка
+
+Скачать установщик можно в разделе **[Releases](../../releases)**:
+
+1. Откройте последний релиз и скачайте **`PulseView Setup 1.0.0.exe`**.
+2. Запустите файл и следуйте инструкциям мастера установки (потребуется подтвердить запрос прав администратора для настройки службы датчиков).
+3. Готово — запускайте **PulseView** с рабочего стола или из меню «Пуск».
+
+> [!NOTE]
+> При первом запуске скачанного установщика **Windows SmartScreen** может показать предупреждение *«Неизвестный издатель»*. Нажмите **«Подробнее» → «Выполнить в любом случае»**.
+
+---
+
+## Горячие клавиши
+
+- **`Ctrl + 1` … `Ctrl + 7`** — быстрое переключение между разделами
+- **`Ctrl + P`** — поставить мониторинг на паузу или возобновить
+
+---
+
+<div align="center">
+
+Разработчик: **neonicflow** · [neonicflow.ru](https://neonicflow.ru)
+
+</div>

@@ -74,9 +74,9 @@ const USBPage: React.FC = () => {
           ? true
           : filter === 'other'
             ? d.category === 'other' ||
-              d.category === 'hub' ||
-              d.category === 'video' ||
-              d.category === 'bluetooth'
+            d.category === 'hub' ||
+            d.category === 'video' ||
+            d.category === 'bluetooth'
             : d.category === filter
 
       if (!matchCategory) return false

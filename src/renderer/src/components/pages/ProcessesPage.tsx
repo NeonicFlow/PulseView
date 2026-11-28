@@ -154,17 +154,17 @@ const ProcessesPage: React.FC = () => {
             getText={() =>
               grouped
                 ? groups
-                    .map(
-                      (g) =>
-                        `${g.name} (${g.items.length}) | ${g.totalMemoryMb} МБ | CPU ${g.totalCpuSeconds}с | ${g.totalThreads} потоков`
-                    )
-                    .join('\n')
+                  .map(
+                    (g) =>
+                      `${g.name} (${g.items.length}) | ${g.totalMemoryMb} МБ | CPU ${g.totalCpuSeconds}с | ${g.totalThreads} потоков`
+                  )
+                  .join('\n')
                 : flatSorted
-                    .map(
-                      (p) =>
-                        `${p.name} (PID ${p.pid}) | ${p.memoryMb} МБ | CPU ${p.cpuSeconds}с | ${p.threads} потоков`
-                    )
-                    .join('\n')
+                  .map(
+                    (p) =>
+                      `${p.name} (PID ${p.pid}) | ${p.memoryMb} МБ | CPU ${p.cpuSeconds}с | ${p.threads} потоков`
+                  )
+                  .join('\n')
             }
           />
 
@@ -202,153 +202,69 @@ const ProcessesPage: React.FC = () => {
             <tbody>
               {grouped
                 ? groups.map((g) => {
-                    const isMulti = g.items.length > 1
-                    const isOpen = expanded.has(g.name)
-                    const firstPath = g.items.find((x) => x.path)?.path || ''
-                    const rowConfirmKey = `group:${g.name}`
+                  const isMulti = g.items.length > 1
+                  const isOpen = expanded.has(g.name)
+                  const firstPath = g.items.find((x) => x.path)?.path || ''
+                  const rowConfirmKey = `group:${g.name}`
 
-                    return (
-                      <React.Fragment key={g.name}>
-                        <tr
-                          style={{ cursor: isMulti ? 'pointer' : 'default' }}
-                          onClick={() => {
-                            if (isMulti) toggleExpand(g.name)
-                          }}
-                        >
-                          <td>
-                            <div className="flex items-center gap-6">
-                              {isMulti ? (
-                                isOpen ? (
-                                  <ChevronDown size={13} />
-                                ) : (
-                                  <ChevronRight size={13} />
-                                )
+                  return (
+                    <React.Fragment key={g.name}>
+                      <tr
+                        style={{ cursor: isMulti ? 'pointer' : 'default' }}
+                        onClick={() => {
+                          if (isMulti) toggleExpand(g.name)
+                        }}
+                      >
+                        <td>
+                          <div className="flex items-center gap-6">
+                            {isMulti ? (
+                              isOpen ? (
+                                <ChevronDown size={13} />
                               ) : (
-                                <span style={{ width: 13 }} />
-                              )}
-                              <span style={{ fontWeight: isMulti ? 600 : 400 }}>{g.name}</span>
-                              {isMulti && <StatusBadge label={String(g.items.length)} variant="neutral" />}
-                            </div>
-                          </td>
-                          <td>{isMulti ? 'группа' : g.items[0].pid}</td>
-                          <td className="nowrap">{g.totalMemoryMb.toFixed(1)} МБ</td>
-                          <td className="nowrap">{g.totalCpuSeconds.toFixed(1)} с</td>
-                          <td>{g.totalThreads}</td>
-                          <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
-                              {firstPath && (
-                                <button
-                                  type="button"
-                                  className="btn"
-                                  style={{ padding: '1px 6px', fontSize: 11 }}
-                                  title={`Открыть папку: ${firstPath}`}
-                                  onClick={() => void window.api.system.openProcessLocation(firstPath)}
-                                >
-                                  <FolderOpen size={11} />
-                                </button>
-                              )}
-                              {confirmKey === rowConfirmKey ? (
-                                <button
-                                  type="button"
-                                  className="btn btn-danger"
-                                  style={{ padding: '1px 6px', fontSize: 11 }}
-                                  onClick={() =>
-                                    void (isMulti ? handleKillGroup(g) : handleKillSingle(g.items[0]))
-                                  }
-                                >
-                                  {isMulti ? `Завершить все (${g.items.length})` : 'Подтвердить'}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="btn"
-                                  style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
-                                  title={isMulti ? 'Завершить все процессы группы' : 'Завершить процесс'}
-                                  onClick={() => setConfirmKey(rowConfirmKey)}
-                                >
-                                  <XCircle size={11} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-
-                        {isMulti &&
-                          isOpen &&
-                          g.items.map((p) => {
-                            const subKey = `pid:${p.pid}`
-                            return (
-                              <tr key={p.pid} className="process-child-row">
-                                <td style={{ paddingLeft: 28, color: 'var(--text-secondary)' }}>
-                                  └ {p.name}
-                                </td>
-                                <td>{p.pid}</td>
-                                <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
-                                <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
-                                <td>{p.threads}</td>
-                                <td className="text-right">
-                                  {confirmKey === subKey ? (
-                                    <button
-                                      type="button"
-                                      className="btn btn-danger"
-                                      style={{ padding: '1px 6px', fontSize: 11 }}
-                                      onClick={() => void handleKillSingle(p)}
-                                    >
-                                      Подтвердить
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      className="btn"
-                                      style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
-                                      onClick={() => setConfirmKey(subKey)}
-                                    >
-                                      <XCircle size={11} />
-                                    </button>
-                                  )}
-                                </td>
-                              </tr>
-                            )
-                          })}
-                      </React.Fragment>
-                    )
-                  })
-                : flatSorted.map((p) => {
-                    const key = `pid:${p.pid}`
-                    return (
-                      <tr key={p.pid}>
-                        <td>{p.name}</td>
-                        <td>{p.pid}</td>
-                        <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
-                        <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
-                        <td>{p.threads}</td>
-                        <td className="text-right">
+                                <ChevronRight size={13} />
+                              )
+                            ) : (
+                              <span style={{ width: 13 }} />
+                            )}
+                            <span style={{ fontWeight: isMulti ? 600 : 400 }}>{g.name}</span>
+                            {isMulti && <StatusBadge label={String(g.items.length)} variant="neutral" />}
+                          </div>
+                        </td>
+                        <td>{isMulti ? 'группа' : g.items[0].pid}</td>
+                        <td className="nowrap">{g.totalMemoryMb.toFixed(1)} МБ</td>
+                        <td className="nowrap">{g.totalCpuSeconds.toFixed(1)} с</td>
+                        <td>{g.totalThreads}</td>
+                        <td className="text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
-                            {p.path && (
+                            {firstPath && (
                               <button
                                 type="button"
                                 className="btn"
                                 style={{ padding: '1px 6px', fontSize: 11 }}
-                                onClick={() => void window.api.system.openProcessLocation(p.path)}
+                                title={`Открыть папку: ${firstPath}`}
+                                onClick={() => void window.api.system.openProcessLocation(firstPath)}
                               >
                                 <FolderOpen size={11} />
                               </button>
                             )}
-                            {confirmKey === key ? (
+                            {confirmKey === rowConfirmKey ? (
                               <button
                                 type="button"
                                 className="btn btn-danger"
                                 style={{ padding: '1px 6px', fontSize: 11 }}
-                                onClick={() => void handleKillSingle(p)}
+                                onClick={() =>
+                                  void (isMulti ? handleKillGroup(g) : handleKillSingle(g.items[0]))
+                                }
                               >
-                                Подтвердить
+                                {isMulti ? `Завершить все (${g.items.length})` : 'Подтвердить'}
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 className="btn"
                                 style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
-                                onClick={() => setConfirmKey(key)}
+                                title={isMulti ? 'Завершить все процессы группы' : 'Завершить процесс'}
+                                onClick={() => setConfirmKey(rowConfirmKey)}
                               >
                                 <XCircle size={11} />
                               </button>
@@ -356,8 +272,92 @@ const ProcessesPage: React.FC = () => {
                           </div>
                         </td>
                       </tr>
-                    )
-                  })}
+
+                      {isMulti &&
+                        isOpen &&
+                        g.items.map((p) => {
+                          const subKey = `pid:${p.pid}`
+                          return (
+                            <tr key={p.pid} className="process-child-row">
+                              <td style={{ paddingLeft: 28, color: 'var(--text-secondary)' }}>
+                                └ {p.name}
+                              </td>
+                              <td>{p.pid}</td>
+                              <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
+                              <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
+                              <td>{p.threads}</td>
+                              <td className="text-right">
+                                {confirmKey === subKey ? (
+                                  <button
+                                    type="button"
+                                    className="btn btn-danger"
+                                    style={{ padding: '1px 6px', fontSize: 11 }}
+                                    onClick={() => void handleKillSingle(p)}
+                                  >
+                                    Подтвердить
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
+                                    onClick={() => setConfirmKey(subKey)}
+                                  >
+                                    <XCircle size={11} />
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })}
+                    </React.Fragment>
+                  )
+                })
+                : flatSorted.map((p) => {
+                  const key = `pid:${p.pid}`
+                  return (
+                    <tr key={p.pid}>
+                      <td>{p.name}</td>
+                      <td>{p.pid}</td>
+                      <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
+                      <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
+                      <td>{p.threads}</td>
+                      <td className="text-right">
+                        <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
+                          {p.path && (
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ padding: '1px 6px', fontSize: 11 }}
+                              onClick={() => void window.api.system.openProcessLocation(p.path)}
+                            >
+                              <FolderOpen size={11} />
+                            </button>
+                          )}
+                          {confirmKey === key ? (
+                            <button
+                              type="button"
+                              className="btn btn-danger"
+                              style={{ padding: '1px 6px', fontSize: 11 }}
+                              onClick={() => void handleKillSingle(p)}
+                            >
+                              Подтвердить
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
+                              onClick={() => setConfirmKey(key)}
+                            >
+                              <XCircle size={11} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
             </tbody>
           </table>
         </div>
