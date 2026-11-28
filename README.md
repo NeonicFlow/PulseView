@@ -8,9 +8,18 @@
 
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20(x64)-0078D4?style=flat-square&logo=windows)](../../releases)
 [![Version](https://img.shields.io/badge/Версия-1.1.0-16C60C?style=flat-square)](../../releases)
+[![Languages](https://img.shields.io/badge/Языки-Русский%20%7C%20English-4C4A48?style=flat-square)](../../releases)
 [![Author](https://img.shields.io/badge/Разработчик-neonicflow-242424?style=flat-square)](https://neonicflow.ru)
 
 </div>
+
+---
+
+## Что нового в v1.1.0
+
+- **Английский язык (RU / EN):** полный перевод интерфейса, меню трея, уведомлений и PDF-отчётов с быстрым переключением в шапке окна (`RU` / `EN`) и в настройках.
+- **Поддержка нескольких GPU:** отдельное отображение **дискретной** и **встроенной** видеокарт на экране «Обзор», во вкладке «Видеокарта» и в отчётах.
+- **Исправлена иконка приложения:** корректная иконка PulseView в `.exe`, на рабочем столе и панели задач Windows.
 
 ---
 
