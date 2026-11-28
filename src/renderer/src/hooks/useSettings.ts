@@ -14,6 +14,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   lhmPath: null,
   sensorsAutoSetupAttempted: false,
   trayMode: 'icon',
+  language: 'ru',
   overlay: {
     size: 'md',
     opacity: 90,

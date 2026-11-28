@@ -7,7 +7,7 @@ export const TitleBar: React.FC = () => {
   const [isMaximized, setIsMaximized] = useState(false)
   const [overlayOpen, setOverlayOpen] = useState(false)
   const [overlayLocked, setOverlayLocked] = useState(false)
-  const { themePreference, setThemePreference } = useThemeContext()
+  const { themePreference, setThemePreference, language, setLanguage, tr } = useThemeContext()
 
   useEffect(() => {
     window.api.window
@@ -56,7 +56,11 @@ export const TitleBar: React.FC = () => {
   }
 
   const themeLabel =
-    themePreference === 'system' ? 'Авто' : themePreference === 'dark' ? 'Тёмная' : 'Светлая'
+    themePreference === 'system'
+      ? tr('Авто', 'Auto')
+      : themePreference === 'dark'
+        ? tr('Тёмная', 'Dark')
+        : tr('Светлая', 'Light')
 
   return (
     <header className="titlebar">
@@ -93,10 +97,14 @@ export const TitleBar: React.FC = () => {
           className="titlebar-action-btn"
           style={overlayLocked ? { color: 'var(--warning)', background: 'rgba(247, 99, 12, 0.12)' } : undefined}
           onClick={() => void handleToggleLock()}
-          title={overlayLocked ? 'Открепить мини-оверлей (разрешить перетаскивание)' : 'Закрепить оверлей на экране (сквозные клики)'}
+          title={
+            overlayLocked
+              ? tr('Открепить мини-оверлей (разрешить перетаскивание)', 'Unlock overlay (allow dragging)')
+              : tr('Закрепить оверлей на экране (сквозные клики)', 'Lock overlay on screen (click-through)')
+          }
         >
           {overlayLocked ? <Lock size={12} /> : <Unlock size={12} />}
-          <span>{overlayLocked ? 'Закреплён' : 'Закрепить'}</span>
+          <span>{overlayLocked ? tr('Закреплён', 'Locked') : tr('Закрепить', 'Lock')}</span>
         </button>
       )}
 
@@ -105,17 +113,26 @@ export const TitleBar: React.FC = () => {
         className="titlebar-action-btn"
         style={overlayOpen ? { color: 'var(--accent)', background: 'var(--accent-light)' } : undefined}
         onClick={() => void handleToggleOverlay()}
-        title="Показать / скрыть компактный мини-оверлей поверх всех окон"
+        title={tr('Показать / скрыть компактный мини-оверлей поверх всех окон', 'Show / hide floating mini overlay')}
       >
         <Layers size={12} />
-        <span>Оверлей</span>
+        <span>{tr('Оверлей', 'Overlay')}</span>
+      </button>
+
+      <button
+        type="button"
+        className="titlebar-action-btn mono"
+        onClick={() => void setLanguage(language === 'ru' ? 'en' : 'ru')}
+        title={tr('Switch language (RU / EN)', 'Переключить язык (RU / EN)')}
+      >
+        <span>{language === 'en' ? 'EN' : 'RU'}</span>
       </button>
 
       <button
         type="button"
         className="titlebar-action-btn"
         onClick={cycleTheme}
-        title="Переключить тему (Системная / Тёмная / Светлая)"
+        title={tr('Переключить тему (Системная / Тёмная / Светлая)', 'Cycle theme (System / Dark / Light)')}
       >
         {themePreference === 'dark' ? (
           <Moon size={12} />
@@ -131,8 +148,8 @@ export const TitleBar: React.FC = () => {
         <button
           type="button"
           className="titlebar-btn"
-          title="Свернуть"
-          aria-label="Свернуть"
+          title={tr('Свернуть', 'Minimize')}
+          aria-label={tr('Свернуть', 'Minimize')}
           onClick={() => window.api.window.minimize()}
         >
           <svg viewBox="0 0 10 10">
@@ -143,8 +160,8 @@ export const TitleBar: React.FC = () => {
         <button
           type="button"
           className="titlebar-btn"
-          title={isMaximized ? 'Восстановить' : 'Развернуть'}
-          aria-label={isMaximized ? 'Восстановить' : 'Развернуть'}
+          title={isMaximized ? tr('Восстановить', 'Restore') : tr('Развернуть', 'Maximize')}
+          aria-label={isMaximized ? tr('Восстановить', 'Restore') : tr('Развернуть', 'Maximize')}
           onClick={() => window.api.window.maximize()}
         >
           {isMaximized ? (
@@ -174,8 +191,8 @@ export const TitleBar: React.FC = () => {
         <button
           type="button"
           className="titlebar-btn close"
-          title="Закрыть"
-          aria-label="Закрыть"
+          title={tr('Закрыть', 'Close')}
+          aria-label={tr('Закрыть', 'Close')}
           onClick={() => window.api.window.close()}
         >
           <svg viewBox="0 0 10 10">

@@ -48,17 +48,22 @@ export class NotificationService {
     const threshold = thresholdOverride ?? settingsStore.get('overheatThreshold')
     const now = Date.now()
 
+    const isEn = settingsStore.get('language') === 'en'
     const checks: Array<{ key: string; label: string; temp: number }> = []
 
     if (temps.cpu.current > 0) {
-      checks.push({ key: 'cpu', label: 'Процессор (CPU)', temp: temps.cpu.current })
+      checks.push({ key: 'cpu', label: isEn ? 'Processor (CPU)' : 'Процессор (CPU)', temp: temps.cpu.current })
     }
     if (temps.gpu.current > 0) {
-      checks.push({ key: 'gpu', label: 'Видеокарта (GPU)', temp: temps.gpu.current })
+      checks.push({ key: 'gpu', label: isEn ? 'Graphics (GPU)' : 'Видеокарта (GPU)', temp: temps.gpu.current })
     }
     for (const disk of temps.disks) {
       if (disk.temp > 0) {
-        checks.push({ key: `disk:${disk.name}`, label: `Накопитель ${disk.name}`, temp: disk.temp })
+        checks.push({
+          key: `disk:${disk.name}`,
+          label: `${isEn ? 'Drive' : 'Накопитель'} ${disk.name}`,
+          temp: disk.temp
+        })
       }
     }
 
@@ -68,8 +73,10 @@ export class NotificationService {
         if (now - last >= this.cooldownMs) {
           this.lastNotificationTime.set(item.key, now)
           this.sendNotification(
-            'PulseView — Предупреждение о перегреве',
-            `${item.label}: ${Math.round(item.temp)}°C (порог ${threshold}°C)`
+            isEn ? 'PulseView — Overheat Warning' : 'PulseView — Предупреждение о перегреве',
+            isEn
+              ? `${item.label}: ${Math.round(item.temp)}°C (threshold ${threshold}°C)`
+              : `${item.label}: ${Math.round(item.temp)}°C (порог ${threshold}°C)`
           )
         }
       }
@@ -79,12 +86,19 @@ export class NotificationService {
   /** Уведомить о подключении или отключении USB-устройства */
   notifyUsbChange(added: UsbDevice[], removed: UsbDevice[]): void {
     if (added.length === 0 && removed.length === 0) return
+    const isEn = settingsStore.get('language') === 'en'
 
     for (const dev of added.slice(0, 2)) {
-      this.sendNotification('USB-устройство подключено', `${dev.name} (${dev.vid}:${dev.pid})`)
+      this.sendNotification(
+        isEn ? 'USB device connected' : 'USB-устройство подключено',
+        `${dev.name} (${dev.vid}:${dev.pid})`
+      )
     }
     for (const dev of removed.slice(0, 2)) {
-      this.sendNotification('USB-устройство отключено', `${dev.name} (${dev.vid}:${dev.pid})`)
+      this.sendNotification(
+        isEn ? 'USB device disconnected' : 'USB-устройство отключено',
+        `${dev.name} (${dev.vid}:${dev.pid})`
+      )
     }
   }
 }

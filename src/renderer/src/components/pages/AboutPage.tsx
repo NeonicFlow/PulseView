@@ -5,8 +5,8 @@ import { useThemeContext } from '../../contexts/ThemeContext'
 import { StatusBadge } from '../common/StatusBadge'
 
 const AboutPage: React.FC = () => {
-  const { effectiveTheme } = useThemeContext()
-  const [version, setVersion] = useState('1.0.0')
+  const { effectiveTheme, tr } = useThemeContext()
+  const [version, setVersion] = useState('1.1.0')
 
   useEffect(() => {
     window.api.app
@@ -82,23 +82,29 @@ const AboutPage: React.FC = () => {
       </svg>
 
       <div className="about-title">PulseView</div>
-      <div className="about-version">Версия {version} (Windows 10/11 x64)</div>
-      <div className="about-slogan">«Точный пульс вашего железа — без лишнего шума»</div>
+      <div className="about-version">
+        {tr('Версия', 'Version')} {version} (Windows 10/11 x64)
+      </div>
+      <div className="about-slogan">
+        {tr('«Точный пульс вашего железа — без лишнего шума»', '“The exact pulse of your hardware — without the noise”')}
+      </div>
       <div className="about-desc">
-        Системный монитор для Windows: телеметрия процессора, видеокарты, памяти, накопителей,
-        температурных датчиков, USB-шины и конфигурации мониторов в реальном времени.
+        {tr(
+          'Системный монитор для Windows: телеметрия процессора, видеокарты, памяти, накопителей, температурных датчиков, USB-шины и конфигурации мониторов в реальном времени.',
+          'System monitor for Windows: real-time telemetry for CPU, GPU, memory, storage drives, temperature sensors, USB bus, and display layout.'
+        )}
       </div>
 
       {/* Информация об авторе и сайт разработчика */}
       <div className="about-author-box">
         <div className="label">
-          Разработчик: <strong style={{ color: 'var(--text-primary)' }}>neonicflow</strong>
+          {tr('Разработчик:', 'Developer:')} <strong style={{ color: 'var(--text-primary)' }}>neonicflow</strong>
         </div>
         <button
           type="button"
           className="about-link-btn"
           onClick={handleOpenWebsite}
-          title="Открыть https://neonicflow.ru в браузере"
+          title={tr('Открыть https://neonicflow.ru в браузере', 'Open https://neonicflow.ru in browser')}
         >
           <span>neonicflow.ru</span>
           <ExternalLink size={13} />

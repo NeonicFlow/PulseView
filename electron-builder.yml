@@ -10,6 +10,7 @@ files:
 extraResources:
   - from: assets
     to: assets
+afterPack: build/after-pack.js
 win:
   target: nsis
   icon: build/icon.ico

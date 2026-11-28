@@ -46,7 +46,7 @@ function formatTempValue(tempC: number, unit: 'celsius' | 'fahrenheit'): string 
 }
 
 const TemperaturesPage: React.FC = () => {
-  const { temperatureUnit } = useThemeContext()
+  const { temperatureUnit, language, tr } = useThemeContext()
   const [temps, setTemps] = useState<TemperatureData | null>(null)
   const [history, setHistory] = useState<TempPoint[]>([])
   const [sessionMinMax, setSessionMinMax] = useState<{ min: number; max: number }>({
@@ -70,7 +70,7 @@ const TemperaturesPage: React.FC = () => {
           max: Math.max(prev.max, data.cpu.current)
         }))
       }
-      const timeLabel = new Date().toLocaleTimeString('ru-RU', {
+      const timeLabel = new Date().toLocaleTimeString(language === 'en' ? 'en-US' : 'ru-RU', {
         hour12: false,
         hour: '2-digit',
         minute: '2-digit',
@@ -123,21 +123,31 @@ const TemperaturesPage: React.FC = () => {
       mounted = false
       unsubscribe()
     }
-  }, [recording])
+  }, [recording, language])
 
   const handleSetupSensors = async (): Promise<void> => {
-    setElevateMsg('Настройка встроенного драйвера PawnIO и службы датчиков (подтвердите UAC)...')
+    setElevateMsg(
+      tr(
+        'Настройка встроенного драйвера PawnIO и службы датчиков (подтвердите UAC)...',
+        'Setting up built-in PawnIO driver and sensor bridge (confirm UAC prompt)...'
+      )
+    )
     try {
       const res = await window.api.app.setupSensorsOneClick()
       if (res.status === 'ok') {
-        setElevateMsg('Датчики настроены и запущены! Температуры CPU и вентиляторы обновятся через 1–2 секунды.')
+        setElevateMsg(
+          tr(
+            'Датчики настроены и запущены! Температуры CPU и вентиляторы обновятся через 1–2 секунды.',
+            'Sensors configured and started! CPU core temperatures will update in 1–2 seconds.'
+          )
+        )
       } else if (res.status === 'not-found') {
-        setElevateMsg('Файлы сенсорного модуля не найдены в assets/lhm.')
+        setElevateMsg(tr('Файлы сенсорного модуля не найдены в assets/lhm.', 'Sensor module files not found in assets/lhm.'))
       } else {
-        setElevateMsg('Настройка отменена пользователем.')
+        setElevateMsg(tr('Настройка отменена пользователем.', 'Setup canceled by user.'))
       }
     } catch {
-      setElevateMsg('Не удалось настроить сенсорный модуль.')
+      setElevateMsg(tr('Не удалось настроить сенсорный модуль.', 'Failed to configure sensor module.'))
     }
   }
 
@@ -146,20 +156,22 @@ const TemperaturesPage: React.FC = () => {
       csvRowsRef.current = []
       setCsvCount(0)
       setRecording(true)
-      setElevateMsg('Запись лога датчиков в реальном времени запущена...')
+      setElevateMsg(tr('Запись лога датчиков в реальном времени запущена...', 'Real-time sensor CSV logging started...'))
       return
     }
 
     setRecording(false)
     if (csvRowsRef.current.length === 0) {
-      setElevateMsg('Нет записанных строк для сохранения.')
+      setElevateMsg(tr('Нет записанных строк для сохранения.', 'No recorded samples to save.'))
       return
     }
     const header = 'Timestamp;CPU_Temp_C;CPU_Load_%;CPU_Power_W;GPU_Temp_C;GPU_Load_%;Chipset_Temp_C'
     const csv = [header, ...csvRowsRef.current].join('\n')
     const res = await window.api.app.exportCsv(csv)
     setElevateMsg(
-      res.success ? `CSV-лог сохранён: ${res.filePath}` : 'Сохранение CSV отменено пользователем.'
+      res.success
+        ? `${tr('CSV-лог сохранён:', 'CSV log saved:')} ${res.filePath}`
+        : tr('Сохранение CSV отменено пользователем.', 'CSV export canceled by user.')
     )
   }
 
@@ -169,7 +181,7 @@ const TemperaturesPage: React.FC = () => {
   }
 
   if (loading && !temps) {
-    return <div className="loading">Опрос температурных датчиков...</div>
+    return <div className="loading">{tr('Опрос температурных датчиков...', 'Polling temperature sensors...')}</div>
   }
 
   const needsFullSetup = !temps?.lhmActive || !temps?.pawnIoInstalled
@@ -186,41 +198,43 @@ const TemperaturesPage: React.FC = () => {
   return (
     <div className="fade-in flex-col gap-12">
       <div className="flex items-center justify-between">
-        <h1 style={{ marginBottom: 0 }}>Температурные датчики и вентиляторы</h1>
+        <h1 style={{ marginBottom: 0 }}>
+          {tr('Температурные датчики и вентиляторы', 'Temperature Sensors & Fans')}
+        </h1>
         <div className="flex items-center gap-8">
           <button
             type="button"
             className={`btn ${recording ? 'btn-danger' : ''}`}
             style={{ padding: '2px 8px', fontSize: 11 }}
             onClick={() => void handleToggleCsv()}
-            title="Записать показания датчиков в CSV-файл"
+            title={tr('Записать показания датчиков в CSV-файл', 'Record sensor readings to CSV')}
           >
             {recording ? <Square size={11} /> : <FileSpreadsheet size={12} />}
-            {recording ? `Стоп и CSV (${csvCount})` : 'Запись CSV'}
+            {recording ? `${tr('Стоп и CSV', 'Stop & CSV')} (${csvCount})` : tr('Запись CSV', 'Record CSV')}
           </button>
           <button
             type="button"
             className="btn"
             style={{ padding: '2px 8px', fontSize: 11 }}
             onClick={handleResetPeaks}
-            title="Сбросить минимальное и максимальное значения за сессию"
+            title={tr('Сбросить минимальное и максимальное значения за сессию', 'Reset session min/max peaks')}
           >
             <RotateCcw size={12} />
-            Сброс мин/макс
+            {tr('Сброс мин/макс', 'Reset Min/Max')}
           </button>
           <CopyBlockButton
-            label="Копировать датчики"
+            label={tr('Копировать датчики', 'Copy sensors')}
             getText={() => {
               if (!temps) return ''
               return [
-                `CPU: ${formatTempValue(temps.cpu.current, temperatureUnit)} (мин ${formatTempValue(sessionMinMax.min, temperatureUnit)}, макс ${formatTempValue(sessionMinMax.max, temperatureUnit)})`,
-                temps.cpu.powerWatts ? `Мощность CPU: ${temps.cpu.powerWatts} Вт` : '',
-                `GPU: ${formatTempValue(temps.gpu.current, temperatureUnit)} (${temps.gpu.load ?? 0}% | ${temps.gpu.coreClock ?? 0} МГц)`,
+                `CPU: ${formatTempValue(temps.cpu.current, temperatureUnit)} (${tr('мин', 'min')} ${formatTempValue(sessionMinMax.min, temperatureUnit)}, ${tr('макс', 'max')} ${formatTempValue(sessionMinMax.max, temperatureUnit)})`,
+                temps.cpu.powerWatts ? `${tr('Мощность CPU', 'CPU Power')}: ${temps.cpu.powerWatts} ${tr('Вт', 'W')}` : '',
+                `GPU: ${formatTempValue(temps.gpu.current, temperatureUnit)} (${temps.gpu.load ?? 0}% | ${temps.gpu.coreClock ?? 0} ${tr('МГц', 'MHz')})`,
                 temps.chipset.current > 0
-                  ? `Чипсет: ${formatTempValue(temps.chipset.current, temperatureUnit)}`
+                  ? `${tr('Чипсет', 'Chipset')}: ${formatTempValue(temps.chipset.current, temperatureUnit)}`
                   : '',
-                ...temps.disks.map((d) => `Диск ${d.name}: ${formatTempValue(d.temp, temperatureUnit)}`),
-                ...temps.fans.map((f) => `Вентилятор ${f.name}: ${f.rpm} RPM`)
+                ...temps.disks.map((d) => `${tr('Диск', 'Drive')} ${d.name}: ${formatTempValue(d.temp, temperatureUnit)}`),
+                ...temps.fans.map((f) => `${tr('Вентилятор', 'Fan')} ${f.name}: ${f.rpm} RPM`)
               ]
                 .filter(Boolean)
                 .join('\n')
@@ -235,13 +249,19 @@ const TemperaturesPage: React.FC = () => {
             <AlertTriangle size={16} style={{ flexShrink: 0 }} />
             <span>
               {!temps?.pawnIoInstalled
-                ? 'Сейчас отображается общая тепловая зона Windows. Для поядерных температур CPU и оборотов вентиляторов выполните 1-кратную настройку встроенного модуля датчиков.'
-                : 'Служба встроенных датчиков не запущена. Нажмите кнопку справа для автоматического запуска.'}
+                ? tr(
+                    'Сейчас отображается общая тепловая зона Windows. Для поядерных температур CPU и оборотов вентиляторов выполните 1-кратную настройку встроенного модуля датчиков.',
+                    'Currently showing basic Windows thermal zone. Complete one-time built-in sensor setup for per-core CPU temps and fans.'
+                  )
+                : tr(
+                    'Служба встроенных датчиков не запущена. Нажмите кнопку справа для автоматического запуска.',
+                    'Built-in sensor service is not running. Click the button on the right to start it.'
+                  )}
             </span>
           </div>
           <button type="button" className="btn btn-accent" onClick={() => void handleSetupSensors()}>
             <ShieldAlert size={14} />
-            Настроить датчики (1 клик)
+            {tr('Настроить датчики (1 клик)', 'Setup Sensors (1-Click)')}
           </button>
         </div>
       )}
@@ -249,7 +269,7 @@ const TemperaturesPage: React.FC = () => {
       {temps?.throttling && temps.throttling.length > 0 && (
         <div className="temp-warning" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
           <AlertTriangle size={16} />
-          <span>Обнаружен троттлинг / лимит: {temps.throttling.join(', ')}</span>
+          <span>{tr('Обнаружен троттлинг / лимит:', 'Throttling / Limit detected:')} {temps.throttling.join(', ')}</span>
         </div>
       )}
 
@@ -261,7 +281,7 @@ const TemperaturesPage: React.FC = () => {
 
       <div className="sensor-grid">
         <div className="sensor-card">
-          <div className="sensor-name">Процессор (CPU)</div>
+          <div className="sensor-name">{tr('Процессор (CPU)', 'Processor (CPU)')}</div>
           <div
             className={`sensor-value ${temps && temps.cpu.current > 0 ? getTempClass(temps.cpu.current) : ''
               }`}
@@ -270,14 +290,14 @@ const TemperaturesPage: React.FC = () => {
           </div>
           {sessionMinMax.max > 0 && (
             <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
-              мин {formatTempValue(sessionMinMax.min, temperatureUnit)} / макс{' '}
+              {tr('мин', 'min')} {formatTempValue(sessionMinMax.min, temperatureUnit)} / {tr('макс', 'max')}{' '}
               {formatTempValue(sessionMinMax.max, temperatureUnit)}
             </div>
           )}
         </div>
 
         <div className="sensor-card">
-          <div className="sensor-name">Видеокарта (GPU)</div>
+          <div className="sensor-name">{tr('Видеокарта (GPU)', 'Graphics (GPU)')}</div>
           <div
             className={`sensor-value ${temps && temps.gpu.current > 0 ? getTempClass(temps.gpu.current) : ''
               }`}
@@ -286,14 +306,14 @@ const TemperaturesPage: React.FC = () => {
           </div>
           <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
             {temps?.gpu.load !== undefined ? `${temps.gpu.load}%` : ''}
-            {temps?.gpu.coreClock ? ` · ${temps.gpu.coreClock} МГц` : ''}
-            {temps?.gpu.powerWatts ? ` · ${temps.gpu.powerWatts} Вт` : ''}
+            {temps?.gpu.coreClock ? ` · ${temps.gpu.coreClock} ${tr('МГц', 'MHz')}` : ''}
+            {temps?.gpu.powerWatts ? ` · ${temps.gpu.powerWatts} ${tr('Вт', 'W')}` : ''}
           </div>
         </div>
 
         {temps && temps.chipset.current > 0 && (
           <div className="sensor-card">
-            <div className="sensor-name">Чипсет / Плата</div>
+            <div className="sensor-name">{tr('Чипсет / Плата', 'Chipset / Board')}</div>
             <div className={`sensor-value ${getTempClass(temps.chipset.current)}`}>
               {formatTempValue(temps.chipset.current, temperatureUnit)}
             </div>
@@ -302,13 +322,13 @@ const TemperaturesPage: React.FC = () => {
 
         {temps?.cpu.powerWatts !== undefined && temps.cpu.powerWatts > 0 && (
           <div className="sensor-card">
-            <div className="sensor-name">Мощность CPU</div>
+            <div className="sensor-name">{tr('Мощность CPU', 'CPU Power')}</div>
             <div className="sensor-value" style={{ color: 'var(--accent)' }}>
-              {temps.cpu.powerWatts} Вт
+              {temps.cpu.powerWatts} {tr('Вт', 'W')}
             </div>
             {temps.cpu.voltage ? (
               <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
-                {temps.cpu.voltage} В
+                {temps.cpu.voltage} {tr('В', 'V')}
               </div>
             ) : null}
           </div>
@@ -324,7 +344,7 @@ const TemperaturesPage: React.FC = () => {
             </div>
             {disk.remainingLife !== undefined && (
               <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
-                Ресурс: {disk.remainingLife}%
+                {tr('Ресурс', 'Health')}: {disk.remainingLife}%
               </div>
             )}
           </div>
@@ -338,7 +358,7 @@ const TemperaturesPage: React.FC = () => {
             </div>
             {temps.cpu.coreClocks?.[idx] ? (
               <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
-                {temps.cpu.coreClocks[idx]} МГц
+                {temps.cpu.coreClocks[idx]} {tr('МГц', 'MHz')}
               </div>
             ) : null}
           </div>
@@ -347,13 +367,15 @@ const TemperaturesPage: React.FC = () => {
 
       <section className="panel">
         <div className="panel-header">
-          <span>Динамика температур в реальном времени</span>
+          <span>{tr('Динамика температур в реальном времени', 'Real-Time Temperature History')}</span>
           <div className="flex items-center gap-8">
             <StatusBadge
-              label={`PawnIO: ${temps?.pawnIoInstalled ? 'установлен' : 'не установлен'}`}
+              label={`PawnIO: ${temps?.pawnIoInstalled ? tr('установлен', 'installed') : tr('не установлен', 'not installed')}`}
               variant={temps?.pawnIoInstalled ? 'success' : 'warning'}
             />
-            <span className="label">Последние {history.length} замеров</span>
+            <span className="label">
+              {tr('Последние', 'Last')} {history.length} {tr('замеров', 'samples')}
+            </span>
           </div>
         </div>
         <div className="panel-body">
@@ -399,7 +421,7 @@ const TemperaturesPage: React.FC = () => {
                   <Line
                     type="monotone"
                     dataKey="chipset"
-                    name={`Чипсет (${unitSuffix})`}
+                    name={`${tr('Чипсет', 'Chipset')} (${unitSuffix})`}
                     stroke="#f7630c"
                     strokeWidth={1.5}
                     dot={false}
@@ -416,20 +438,26 @@ const TemperaturesPage: React.FC = () => {
       <div className="overview-grid">
         <section className="panel">
           <div className="panel-header">
-            <span>Вентиляторы ({temps?.fans.length ?? 0})</span>
+            <span>{tr('Вентиляторы', 'Fans')} ({temps?.fans.length ?? 0})</span>
           </div>
           <div className="panel-body no-pad">
             <DataTable
               columns={[
-                { key: 'name', label: 'Вентилятор / Канал' },
-                { key: 'rpm', label: 'Скорость (RPM)', render: (r) => `${r.rpm} об/мин` }
+                { key: 'name', label: tr('Вентилятор / Канал', 'Fan / Channel') },
+                { key: 'rpm', label: tr('Скорость (RPM)', 'Speed (RPM)'), render: (r) => `${r.rpm} ${tr('об/мин', 'RPM')}` }
               ]}
               data={temps?.fans ?? []}
               compact
               emptyText={
                 temps?.lhmActive && temps?.pawnIoInstalled
-                  ? 'Аппаратные тахометры вентиляторов не обнаружены (контроллер ноутбука скрывает их от системы)'
-                  : 'Обороты вентиляторов станут доступны после включения датчиков (PawnIO + UAC)'
+                  ? tr(
+                      'Аппаратные тахометры вентиляторов не обнаружены (контроллер ноутбука скрывает их от системы)',
+                      'No hardware fan tachometers detected (laptop EC hides fan speeds from OS)'
+                    )
+                  : tr(
+                      'Обороты вентиляторов станут доступны после включения датчиков (PawnIO + UAC)',
+                      'Fan speeds become available after enabling sensors (PawnIO + UAC)'
+                    )
               }
             />
           </div>
@@ -437,17 +465,17 @@ const TemperaturesPage: React.FC = () => {
 
         <section className="panel">
           <div className="panel-header">
-            <span>Напряжения ({temps?.voltages?.length ?? 0})</span>
+            <span>{tr('Напряжения', 'Voltages')} ({temps?.voltages?.length ?? 0})</span>
           </div>
           <div className="panel-body no-pad">
             <DataTable
               columns={[
-                { key: 'name', label: 'Линия' },
-                { key: 'value', label: 'Напряжение', render: (r) => `${r.value} В` }
+                { key: 'name', label: tr('Линия', 'Rail') },
+                { key: 'value', label: tr('Напряжение', 'Voltage'), render: (r) => `${r.value} ${tr('В', 'V')}` }
               ]}
               data={temps?.voltages ?? []}
               compact
-              emptyText="Напряжения появятся при активных расширенных датчиках"
+              emptyText={tr('Напряжения появятся при активных расширенных датчиках', 'Voltages appear when advanced sensors are active')}
             />
           </div>
         </section>

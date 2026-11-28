@@ -14,6 +14,7 @@ import type {
   PeripheralsData,
   StorageDevice
 } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
 import { CopyBlockButton } from '../common/CopyBlockButton'
 import { CopyableValue } from '../common/CopyableValue'
 import { DataTable, type Column } from '../common/DataTable'
@@ -22,27 +23,28 @@ import { StatusBadge } from '../common/StatusBadge'
 
 type HardwareTab = 'cpu' | 'gpu' | 'memory' | 'motherboard' | 'storage' | 'network' | 'peripherals'
 
-function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return 'N/A'
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} ГБ`
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} МБ`
-  return `${(bytes / 1024).toFixed(1)} КБ`
-}
-
-function formatSpeed(bps: number): string {
-  if (!bps || bps <= 0) return '0 Б/с'
-  if (bps >= 1024 ** 2) return `${(bps / 1024 ** 2).toFixed(1)} МБ/с`
-  if (bps >= 1024) return `${(bps / 1024).toFixed(1)} КБ/с`
-  return `${bps} Б/с`
-}
-
-function formatCache(bytes: number): string {
-  if (!bytes || bytes <= 0) return 'N/A'
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} МБ`
-  return `${Math.round(bytes / 1024)} КБ`
-}
-
 const HardwarePage: React.FC = () => {
+  const { tr } = useThemeContext()
+
+  const formatBytes = (bytes: number): string => {
+    if (!bytes || bytes <= 0) return 'N/A'
+    if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} ${tr('ГБ', 'GB')}`
+    if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} ${tr('МБ', 'MB')}`
+    return `${(bytes / 1024).toFixed(1)} ${tr('КБ', 'KB')}`
+  }
+
+  const formatSpeed = (bps: number): string => {
+    if (!bps || bps <= 0) return `0 ${tr('Б/с', 'B/s')}`
+    if (bps >= 1024 ** 2) return `${(bps / 1024 ** 2).toFixed(1)} ${tr('МБ/с', 'MB/s')}`
+    if (bps >= 1024) return `${(bps / 1024).toFixed(1)} ${tr('КБ/с', 'KB/s')}`
+    return `${bps} ${tr('Б/с', 'B/s')}`
+  }
+
+  const formatCache = (bytes: number): string => {
+    if (!bytes || bytes <= 0) return 'N/A'
+    if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} ${tr('МБ', 'MB')}`
+    return `${Math.round(bytes / 1024)} ${tr('КБ', 'KB')}`
+  }
   const [activeTab, setActiveTab] = useState<HardwareTab>('cpu')
   const [cpu, setCpu] = useState<(CpuInfo & CpuLoad) | null>(null)
   const [gpu, setGpu] = useState<GpuInfo | null>(null)
@@ -138,20 +140,20 @@ const HardwarePage: React.FC = () => {
   }, [activeTab, board, cpu, gpu, memory, network, peripherals, storage.length])
 
   const memSlotColumns: Column<MemorySlot>[] = [
-    { key: 'bank', label: 'Слот' },
-    { key: 'size', label: 'Объём', render: (r) => <span className="nowrap">{formatBytes(r.size)}</span> },
-    { key: 'type', label: 'Тип' },
-    { key: 'clockSpeed', label: 'Частота', render: (r) => (r.clockSpeed ? `${r.clockSpeed} МГц` : 'N/A') },
-    { key: 'manufacturer', label: 'Производитель' },
-    { key: 'formFactor', label: 'Форм-фактор' },
-    { key: 'partNum', label: 'Партномер' }
+    { key: 'bank', label: tr('Слот', 'Slot') },
+    { key: 'size', label: tr('Объём', 'Capacity'), render: (r) => <span className="nowrap">{formatBytes(r.size)}</span> },
+    { key: 'type', label: tr('Тип', 'Type') },
+    { key: 'clockSpeed', label: tr('Частота', 'Speed'), render: (r) => (r.clockSpeed ? `${r.clockSpeed} ${tr('МГц', 'MHz')}` : 'N/A') },
+    { key: 'manufacturer', label: tr('Производитель', 'Manufacturer') },
+    { key: 'formFactor', label: tr('Форм-фактор', 'Form Factor') },
+    { key: 'partNum', label: tr('Партномер', 'Part Number') }
   ]
 
   const storageColumns: Column<StorageDevice>[] = [
-    { key: 'model', label: 'Модель' },
+    { key: 'model', label: tr('Модель', 'Model') },
     {
       key: 'type',
-      label: 'Тип',
+      label: tr('Тип', 'Type'),
       render: (r) => (
         <StatusBadge
           label={r.type}
@@ -159,11 +161,11 @@ const HardwarePage: React.FC = () => {
         />
       )
     },
-    { key: 'interfaceType', label: 'Интерфейс' },
-    { key: 'size', label: 'Объём', render: (r) => <span className="nowrap">{formatBytes(r.size)}</span> },
+    { key: 'interfaceType', label: tr('Интерфейс', 'Interface') },
+    { key: 'size', label: tr('Объём', 'Capacity'), render: (r) => <span className="nowrap">{formatBytes(r.size)}</span> },
     {
       key: 'healthPercent',
-      label: 'Ресурс',
+      label: tr('Ресурс', 'Health'),
       render: (r) =>
         r.healthPercent !== undefined ? (
           <StatusBadge
@@ -176,17 +178,17 @@ const HardwarePage: React.FC = () => {
     },
     {
       key: 'tbwGb',
-      label: 'Записано',
-      render: (r) => (r.tbwGb !== undefined ? `${r.tbwGb} ГБ` : 'N/A')
+      label: tr('Записано', 'Written'),
+      render: (r) => (r.tbwGb !== undefined ? `${r.tbwGb} ${tr('ГБ', 'GB')}` : 'N/A')
     },
     {
       key: 'powerOnHours',
-      label: 'Наработка',
-      render: (r) => (r.powerOnHours !== undefined ? `${r.powerOnHours} ч` : 'N/A')
+      label: tr('Наработка', 'Power-On'),
+      render: (r) => (r.powerOnHours !== undefined ? `${r.powerOnHours} ${tr('ч', 'h')}` : 'N/A')
     },
     {
       key: 'serial',
-      label: 'Серийный №',
+      label: tr('Серийный №', 'Serial #'),
       render: (r) => (
         <span
           className="truncate"
@@ -199,7 +201,7 @@ const HardwarePage: React.FC = () => {
     },
     {
       key: 'temperature',
-      label: 'Темп.',
+      label: tr('Темп.', 'Temp.'),
       render: (r) => (r.temperature > 0 ? `${r.temperature} °C` : 'N/A')
     },
     {
@@ -215,14 +217,14 @@ const HardwarePage: React.FC = () => {
   ]
 
   const networkColumns: Column<NetworkAdapter>[] = [
-    { key: 'iface', label: 'Адаптер' },
+    { key: 'iface', label: tr('Адаптер', 'Adapter') },
     { key: 'ip4', label: 'IPv4' },
-    { key: 'mac', label: 'MAC-адрес' },
-    { key: 'speed', label: 'Линк', render: (r) => (r.speed > 0 ? `${r.speed} Мбит/с` : '—') },
-    { key: 'dhcp', label: 'DHCP', render: (r) => (r.dhcp ? 'Да' : 'Нет') },
+    { key: 'mac', label: tr('MAC-адрес', 'MAC Address') },
+    { key: 'speed', label: tr('Линк', 'Link'), render: (r) => (r.speed > 0 ? `${r.speed} ${tr('Мбит/с', 'Mbps')}` : '—') },
+    { key: 'dhcp', label: 'DHCP', render: (r) => (r.dhcp ? tr('Да', 'Yes') : tr('Нет', 'No')) },
     {
       key: 'state',
-      label: 'Состояние',
+      label: tr('Состояние', 'State'),
       render: (r) => (
         <StatusBadge label={r.state} variant={r.state === 'up' ? 'success' : 'neutral'} />
       )
@@ -230,23 +232,23 @@ const HardwarePage: React.FC = () => {
   ]
 
   if (loading) {
-    return <div className="loading">Опрос комплектующих...</div>
+    return <div className="loading">{tr('Опрос комплектующих...', 'Inspecting hardware...')}</div>
   }
 
   return (
     <div className="fade-in flex-col gap-12">
-      <h1>Комплектующие и устройства</h1>
+      <h1>{tr('Комплектующие и устройства', 'Hardware & Devices')}</h1>
 
       <div className="tabs">
         {(
           [
-            ['cpu', 'Процессор'],
-            ['gpu', 'Видеокарта'],
-            ['memory', 'Память'],
-            ['motherboard', 'Мат. плата'],
-            ['storage', 'Накопители'],
-            ['network', 'Сеть'],
-            ['peripherals', 'Периферия']
+            ['cpu', tr('Процессор', 'Processor')],
+            ['gpu', tr('Видеокарта', 'Graphics')],
+            ['memory', tr('Память', 'Memory')],
+            ['motherboard', tr('Мат. плата', 'Motherboard')],
+            ['storage', tr('Накопители', 'Storage')],
+            ['network', tr('Сеть', 'Network')],
+            ['peripherals', tr('Периферия', 'Peripherals')]
           ] as Array<[HardwareTab, string]>
         ).map(([key, title]) => (
           <button
@@ -269,14 +271,14 @@ const HardwarePage: React.FC = () => {
               <div className="flex items-center gap-8">
                 <StatusBadge label={`${cpu.totalLoad.toFixed(1)}%`} variant="info" />
                 <CopyBlockButton
-                  label="Копировать всё"
+                  label={tr('Копировать всё', 'Copy all')}
                   getText={() =>
                     [
-                      `Процессор: ${cpu.model}`,
-                      `Производитель: ${cpu.vendor}`,
-                      `Ядра / Потоки: ${cpu.physicalCores} / ${cpu.cores}`,
-                      `Частота: ${cpu.frequency || cpu.speed} ГГц (баз. ${cpu.speed} ГГц${cpu.speedMax > cpu.speed ? `, макс. ${cpu.speedMax} ГГц` : ''})`,
-                      `Кэш L1d / L2 / L3: ${formatCache(cpu.cache.l1d)} / ${formatCache(cpu.cache.l2)} / ${formatCache(cpu.cache.l3)}`
+                      `${tr('Процессор', 'Processor')}: ${cpu.model}`,
+                      `${tr('Производитель', 'Vendor')}: ${cpu.vendor}`,
+                      `${tr('Ядра / Потоки', 'Cores / Threads')}: ${cpu.physicalCores} / ${cpu.cores}`,
+                      `${tr('Частота', 'Clock')}: ${cpu.frequency || cpu.speed} ${tr('ГГц', 'GHz')} (${tr('баз.', 'base')} ${cpu.speed} ${tr('ГГц', 'GHz')}${cpu.speedMax > cpu.speed ? `, ${tr('макс.', 'max')} ${cpu.speedMax} ${tr('ГГц', 'GHz')}` : ''})`,
+                      `${tr('Кэш L1d / L2 / L3', 'Cache L1d / L2 / L3')}: ${formatCache(cpu.cache.l1d)} / ${formatCache(cpu.cache.l2)} / ${formatCache(cpu.cache.l3)}`
                     ].join('\n')
                   }
                 />
@@ -284,18 +286,18 @@ const HardwarePage: React.FC = () => {
             </div>
             <div className="panel-body">
               <div className="kv-grid">
-                <span className="kv-key">Производитель</span>
+                <span className="kv-key">{tr('Производитель', 'Vendor')}</span>
                 <span className="kv-value">{cpu.vendor}</span>
-                <span className="kv-key">Ядра / Потоки</span>
+                <span className="kv-key">{tr('Ядра / Потоки', 'Cores / Threads')}</span>
                 <span className="kv-value">
-                  {cpu.physicalCores} физ. / {cpu.cores} лог.
+                  {cpu.physicalCores} {tr('физ.', 'phys.')} / {cpu.cores} {tr('лог.', 'log.')}
                 </span>
-                <span className="kv-key">Текущая частота</span>
+                <span className="kv-key">{tr('Текущая частота', 'Current Clock')}</span>
                 <span className="kv-value">
-                  {cpu.frequency || cpu.speed} ГГц (базовая {cpu.speed} ГГц
-                  {cpu.speedMax > cpu.speed ? `, макс. ${cpu.speedMax} ГГц` : ''})
+                  {cpu.frequency || cpu.speed} {tr('ГГц', 'GHz')} ({tr('базовая', 'base')} {cpu.speed} {tr('ГГц', 'GHz')}
+                  {cpu.speedMax > cpu.speed ? `, ${tr('макс.', 'max')} ${cpu.speedMax} ${tr('ГГц', 'GHz')}` : ''})
                 </span>
-                <span className="kv-key">Кэш L1d / L2 / L3</span>
+                <span className="kv-key">{tr('Кэш L1d / L2 / L3', 'Cache L1d / L2 / L3')}</span>
                 <span className="kv-value">
                   {formatCache(cpu.cache.l1d)} / {formatCache(cpu.cache.l2)} / {formatCache(cpu.cache.l3)}
                 </span>
@@ -305,7 +307,7 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Загрузка по логическим потокам ({cpu.coreLoads.length})</span>
+              <span>{tr('Загрузка по логическим потокам', 'Logical Thread Utilization')} ({cpu.coreLoads.length})</span>
             </div>
             <div className="panel-body core-bars">
               {cpu.coreLoads.map((load, i) => (
@@ -341,6 +343,12 @@ const HardwarePage: React.FC = () => {
                 }
               ]
         const multiGpu = gpuList.length > 1
+        const kindTitle = (kind: string): string =>
+          kind === 'integrated'
+            ? tr('Встроенная', 'Integrated')
+            : kind === 'virtual'
+              ? tr('Виртуальная', 'Virtual')
+              : tr('Дискретная', 'Discrete')
 
         return (
           <div className="flex-col gap-12">
@@ -350,7 +358,7 @@ const HardwarePage: React.FC = () => {
                   <div className="flex items-center gap-8">
                     {multiGpu && (
                       <StatusBadge
-                        label={adapter.kindLabel}
+                        label={kindTitle(adapter.kind)}
                         variant={adapter.kind === 'discrete' ? 'accent' : 'neutral'}
                       />
                     )}
@@ -361,14 +369,14 @@ const HardwarePage: React.FC = () => {
                       <StatusBadge label={`${adapter.temperatureGpu} °C`} variant="warning" />
                     )}
                     <CopyBlockButton
-                      label="Копировать всё"
+                      label={tr('Копировать всё', 'Copy all')}
                       getText={() =>
                         [
-                          `Видеокарта${multiGpu ? ` (${adapter.kindLabel})` : ''}: ${adapter.model}`,
-                          `VRAM: ${adapter.vramTotal > 0 ? `${adapter.vramTotal} МБ` : 'N/A'}`,
-                          `Драйвер: ${adapter.driverVersion}`,
-                          `Шина: ${adapter.bus}`,
-                          `Температура: ${adapter.temperatureGpu > 0 ? `${adapter.temperatureGpu} °C` : 'N/A'}`
+                          `${tr('Видеокарта', 'GPU')}${multiGpu ? ` (${kindTitle(adapter.kind)})` : ''}: ${adapter.model}`,
+                          `VRAM: ${adapter.vramTotal > 0 ? `${adapter.vramTotal} ${tr('МБ', 'MB')}` : 'N/A'}`,
+                          `${tr('Драйвер', 'Driver')}: ${adapter.driverVersion}`,
+                          `${tr('Шина', 'Bus')}: ${adapter.bus}`,
+                          `${tr('Температура', 'Temperature')}: ${adapter.temperatureGpu > 0 ? `${adapter.temperatureGpu} °C` : 'N/A'}`
                         ].join('\n')
                       }
                     />
@@ -384,25 +392,27 @@ const HardwarePage: React.FC = () => {
                   <div className="kv-grid">
                     {multiGpu && (
                       <>
-                        <span className="kv-key">Тип адаптера</span>
-                        <span className="kv-value">{adapter.kindLabel} видеокарта</span>
+                        <span className="kv-key">{tr('Тип адаптера', 'Adapter Type')}</span>
+                        <span className="kv-value">
+                          {kindTitle(adapter.kind)} {tr('видеокарта', 'GPU')}
+                        </span>
                       </>
                     )}
-                    <span className="kv-key">Видеопамять (VRAM)</span>
+                    <span className="kv-key">{tr('Видеопамять (VRAM)', 'Video Memory (VRAM)')}</span>
                     <span className="kv-value">
                       {adapter.vramTotal > 0
                         ? adapter.vramUsed > 0
-                          ? `${adapter.vramTotal} МБ (занято ${adapter.vramUsed} МБ, свободно ${adapter.vramFree} МБ)`
-                          : `${adapter.vramTotal} МБ`
-                        : 'Выделяется динамически'}
+                          ? `${adapter.vramTotal} ${tr('МБ', 'MB')} (${tr('занято', 'used')} ${adapter.vramUsed} ${tr('МБ', 'MB')}, ${tr('свободно', 'free')} ${adapter.vramFree} ${tr('МБ', 'MB')})`
+                          : `${adapter.vramTotal} ${tr('МБ', 'MB')}`
+                        : tr('Выделяется динамически', 'Shared / dynamic')}
                     </span>
-                    <span className="kv-key">Версия драйвера</span>
+                    <span className="kv-key">{tr('Версия драйвера', 'Driver Version')}</span>
                     <span className="kv-value">{adapter.driverVersion}</span>
-                    <span className="kv-key">Шина подключения</span>
+                    <span className="kv-key">{tr('Шина подключения', 'Bus Interface')}</span>
                     <span className="kv-value">{adapter.bus}</span>
                     {adapter.temperatureGpu > 0 && (
                       <>
-                        <span className="kv-key">Температура GPU</span>
+                        <span className="kv-key">{tr('Температура GPU', 'GPU Temperature')}</span>
                         <span className="kv-value">{adapter.temperatureGpu} °C</span>
                       </>
                     )}
@@ -419,19 +429,19 @@ const HardwarePage: React.FC = () => {
         <div className="flex-col gap-12">
           <section className="panel">
             <div className="panel-header">
-              <span>Использование ОЗУ</span>
+              <span>{tr('Использование ОЗУ', 'Memory Usage')}</span>
               <div className="flex items-center gap-8">
                 <span className="mono label">
-                  {memory.type} {memory.frequency > 0 ? `@ ${memory.frequency} МГц` : ''}
+                  {memory.type} {memory.frequency > 0 ? `@ ${memory.frequency} ${tr('МГц', 'MHz')}` : ''}
                 </span>
                 <CopyBlockButton
-                  label="Копировать всё"
+                  label={tr('Копировать всё', 'Copy all')}
                   getText={() =>
                     [
-                      `ОЗУ: ${formatBytes(memory.used)} / ${formatBytes(memory.total)} (${memory.type} ${memory.frequency || ''} МГц)`,
+                      `${tr('ОЗУ', 'RAM')}: ${formatBytes(memory.used)} / ${formatBytes(memory.total)} (${memory.type} ${memory.frequency || ''} ${tr('МГц', 'MHz')})`,
                       ...memory.slots.map(
                         (s) =>
-                          `Слот ${s.bank}: ${formatBytes(s.size)} ${s.type} ${s.clockSpeed || ''} МГц — ${s.manufacturer} (${s.partNum})`
+                          `${tr('Слот', 'Slot')} ${s.bank}: ${formatBytes(s.size)} ${s.type} ${s.clockSpeed || ''} ${tr('МГц', 'MHz')} — ${s.manufacturer} (${s.partNum})`
                       )
                     ].join('\n')
                   }
@@ -445,11 +455,11 @@ const HardwarePage: React.FC = () => {
                 color="#8764b8"
               />
               <div className="kv-grid">
-                <span className="kv-key">Всего / Занято / Свободно</span>
+                <span className="kv-key">{tr('Всего / Занято / Свободно', 'Total / Used / Available')}</span>
                 <span className="kv-value">
                   {formatBytes(memory.total)} / {formatBytes(memory.used)} / {formatBytes(memory.available)}
                 </span>
-                <span className="kv-key">Файл подкачки (Swap)</span>
+                <span className="kv-key">{tr('Файл подкачки (Swap)', 'Page File (Swap)')}</span>
                 <span className="kv-value">
                   {formatBytes(memory.swapUsed)} / {formatBytes(memory.swapTotal)}
                 </span>
@@ -459,7 +469,7 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Модули по слотам ({memory.slots.length})</span>
+              <span>{tr('Модули по слотам', 'Memory Modules')} ({memory.slots.length})</span>
             </div>
             <div className="panel-body no-pad">
               <DataTable columns={memSlotColumns} data={memory.slots} compact />
@@ -472,14 +482,14 @@ const HardwarePage: React.FC = () => {
       {activeTab === 'motherboard' && board && (
         <section className="panel">
           <div className="panel-header">
-            <span>Материнская плата и BIOS / UEFI</span>
+            <span>{tr('Материнская плата и BIOS / UEFI', 'Motherboard & BIOS / UEFI')}</span>
             <CopyBlockButton
-              label="Копировать всё"
+              label={tr('Копировать всё', 'Copy all')}
               getText={() =>
                 [
-                  `Производитель: ${board.manufacturer}`,
-                  `Модель платы: ${board.model}`,
-                  `Чипсет: ${board.chipset}`,
+                  `${tr('Производитель', 'Manufacturer')}: ${board.manufacturer}`,
+                  `${tr('Модель платы', 'Board Model')}: ${board.model}`,
+                  `${tr('Чипсет', 'Chipset')}: ${board.chipset}`,
                   `BIOS: ${board.biosVendor} ${board.biosVersion} (${board.biosDate})`
                 ].join('\n')
               }
@@ -487,21 +497,21 @@ const HardwarePage: React.FC = () => {
           </div>
           <div className="panel-body">
             <div className="kv-grid">
-              <span className="kv-key">Производитель</span>
+              <span className="kv-key">{tr('Производитель', 'Manufacturer')}</span>
               <span className="kv-value">{board.manufacturer}</span>
-              <span className="kv-key">Модель платы</span>
+              <span className="kv-key">{tr('Модель платы', 'Board Model')}</span>
               <span className="kv-value">
                 <CopyableValue value={board.model} />
               </span>
-              <span className="kv-key">Чипсет</span>
+              <span className="kv-key">{tr('Чипсет', 'Chipset')}</span>
               <span className="kv-value">{board.chipset}</span>
-              <span className="kv-key">Производитель BIOS</span>
+              <span className="kv-key">{tr('Производитель BIOS', 'BIOS Vendor')}</span>
               <span className="kv-value">{board.biosVendor}</span>
-              <span className="kv-key">Версия BIOS</span>
+              <span className="kv-key">{tr('Версия BIOS', 'BIOS Version')}</span>
               <span className="kv-value">
                 <CopyableValue value={board.biosVersion} />
               </span>
-              <span className="kv-key">Дата выпуска BIOS</span>
+              <span className="kv-key">{tr('Дата выпуска BIOS', 'BIOS Release Date')}</span>
               <span className="kv-value">{board.biosDate}</span>
             </div>
           </div>
@@ -513,9 +523,9 @@ const HardwarePage: React.FC = () => {
         <div className="flex-col gap-12">
           <section className="panel">
             <div className="panel-header">
-              <span>Физические накопители ({storage.length})</span>
+              <span>{tr('Физические накопители', 'Physical Drives')} ({storage.length})</span>
               <CopyBlockButton
-                label="Копировать всё"
+                label={tr('Копировать всё', 'Copy all')}
                 getText={() =>
                   storage
                     .map(
@@ -534,7 +544,7 @@ const HardwarePage: React.FC = () => {
           {volumes.length > 0 && (
             <section className="panel">
               <div className="panel-header">
-                <span>Логические разделы ({volumes.length})</span>
+                <span>{tr('Логические разделы', 'Logical Volumes')} ({volumes.length})</span>
               </div>
               <div className="panel-body volume-grid">
                 {volumes.map((v) => (
@@ -547,8 +557,8 @@ const HardwarePage: React.FC = () => {
                     </div>
                     <ProgressBar value={v.usePercent} size="sm" />
                     <div className="flex justify-between label mono" style={{ fontSize: 11, gap: 8, flexWrap: 'wrap' }}>
-                      <span className="nowrap">Занято: {formatBytes(v.used)}</span>
-                      <span className="nowrap">Свободно: {formatBytes(v.available)}</span>
+                      <span className="nowrap">{tr('Занято', 'Used')}: {formatBytes(v.used)}</span>
+                      <span className="nowrap">{tr('Свободно', 'Free')}: {formatBytes(v.available)}</span>
                     </div>
                   </div>
                 ))}
@@ -564,7 +574,7 @@ const HardwarePage: React.FC = () => {
           {/* Wi-Fi, шлюз, DNS и Ping */}
           <section className="panel">
             <div className="panel-header">
-              <span>Wi-Fi и качество соединения</span>
+              <span>{tr('Wi-Fi и качество соединения', 'Wi-Fi & Connection Quality')}</span>
               <button
                 type="button"
                 className="btn"
@@ -575,46 +585,46 @@ const HardwarePage: React.FC = () => {
                   })
                 }}
               >
-                Проверить пинг
+                {tr('Проверить пинг', 'Test Ping')}
               </button>
             </div>
             <div className="panel-body">
               <div className="kv-grid">
                 {network.wifi ? (
                   <>
-                    <span className="kv-key">Wi-Fi сеть (SSID)</span>
+                    <span className="kv-key">{tr('Wi-Fi сеть (SSID)', 'Wi-Fi Network (SSID)')}</span>
                     <span className="kv-value">
-                      {network.wifi.ssid} · сигнал {network.wifi.signal}% ({network.wifi.band}, канал{' '}
+                      {network.wifi.ssid} · {tr('сигнал', 'signal')} {network.wifi.signal}% ({network.wifi.band}, {tr('канал', 'ch.')}{' '}
                       {network.wifi.channel}, {network.wifi.radioType})
                     </span>
-                    <span className="kv-key">Скорость линка Wi-Fi</span>
+                    <span className="kv-key">{tr('Скорость линка Wi-Fi', 'Wi-Fi Link Speed')}</span>
                     <span className="kv-value">
-                      ↓ {network.wifi.rxMbps} Мбит/с · ↑ {network.wifi.txMbps} Мбит/с
+                      ↓ {network.wifi.rxMbps} {tr('Мбит/с', 'Mbps')} · ↑ {network.wifi.txMbps} {tr('Мбит/с', 'Mbps')}
                     </span>
                   </>
                 ) : (
                   <>
                     <span className="kv-key">Wi-Fi</span>
-                    <span className="kv-value">Не подключён (проводное подключение)</span>
+                    <span className="kv-value">{tr('Не подключён (проводное подключение)', 'Not connected (wired connection)')}</span>
                   </>
                 )}
-                <span className="kv-key">Шлюз / DNS</span>
+                <span className="kv-key">{tr('Шлюз / DNS', 'Gateway / DNS')}</span>
                 <span className="kv-value">
                   {network.gateway || '—'} · DNS: {network.dns?.join(', ') || '—'}
                 </span>
-                <span className="kv-key">Задержка (Ping)</span>
+                <span className="kv-key">{tr('Задержка (Ping)', 'Latency (Ping)')}</span>
                 <span className="kv-value">
-                  Шлюз:{' '}
+                  {tr('Шлюз', 'Gateway')}:{' '}
                   {network.ping?.gatewayMs !== null && network.ping?.gatewayMs !== undefined
                     ? network.ping.gatewayMs === 0
-                      ? '< 1 мс'
-                      : `${network.ping.gatewayMs} мс`
+                      ? `< 1 ${tr('мс', 'ms')}`
+                      : `${network.ping.gatewayMs} ${tr('мс', 'ms')}`
                     : '—'}{' '}
-                  · Интернет (1.1.1.1):{' '}
+                  · {tr('Интернет', 'Internet')} (1.1.1.1):{' '}
                   {network.ping?.internetMs !== null && network.ping?.internetMs !== undefined
                     ? network.ping.internetMs === 0
-                      ? '< 1 мс'
-                      : `${network.ping.internetMs} мс`
+                      ? `< 1 ${tr('мс', 'ms')}`
+                      : `${network.ping.internetMs} ${tr('мс', 'ms')}`
                     : '—'}
                 </span>
               </div>
@@ -623,14 +633,14 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Сетевые адаптеры ({network.adapters.length})</span>
+              <span>{tr('Сетевые адаптеры', 'Network Adapters')} ({network.adapters.length})</span>
               <CopyBlockButton
-                label="Копировать всё"
+                label={tr('Копировать всё', 'Copy all')}
                 getText={() =>
                   network.adapters
                     .map(
                       (a) =>
-                        `${a.iface} | IP: ${a.ip4} | MAC: ${a.mac} | ${a.speed || '—'} Мбит/с | ${a.state}`
+                        `${a.iface} | IP: ${a.ip4} | MAC: ${a.mac} | ${a.speed || '—'} ${tr('Мбит/с', 'Mbps')} | ${a.state}`
                     )
                     .join('\n')
                 }
@@ -644,14 +654,14 @@ const HardwarePage: React.FC = () => {
           {network.stats.length > 0 && (
             <section className="panel">
               <div className="panel-header">
-                <span>Текущий трафик</span>
+                <span>{tr('Текущий трафик', 'Live Traffic')}</span>
               </div>
               <div className="panel-body no-pad">
                 <DataTable
                   columns={[
-                    { key: 'iface', label: 'Интерфейс' },
-                    { key: 'rxSec', label: 'Входящий (RX)', render: (r) => formatSpeed(r.rxSec) },
-                    { key: 'txSec', label: 'Исходящий (TX)', render: (r) => formatSpeed(r.txSec) }
+                    { key: 'iface', label: tr('Интерфейс', 'Interface') },
+                    { key: 'rxSec', label: tr('Входящий (RX)', 'Download (RX)'), render: (r) => formatSpeed(r.rxSec) },
+                    { key: 'txSec', label: tr('Исходящий (TX)', 'Upload (TX)'), render: (r) => formatSpeed(r.txSec) }
                   ]}
                   data={network.stats}
                   compact
@@ -663,24 +673,24 @@ const HardwarePage: React.FC = () => {
           {network.connections && network.connections.length > 0 && (
             <section className="panel">
               <div className="panel-header">
-                <span>Активные TCP-подключения ({network.connections.length})</span>
+                <span>{tr('Активные TCP-подключения', 'Active TCP Connections')} ({network.connections.length})</span>
               </div>
               <div className="panel-body no-pad">
                 <DataTable
                   columns={[
-                    { key: 'processName', label: 'Процесс' },
+                    { key: 'processName', label: tr('Процесс', 'Process') },
                     { key: 'pid', label: 'PID' },
                     {
                       key: 'localPort',
-                      label: 'Локальный порт',
+                      label: tr('Локальный порт', 'Local Endpoint'),
                       render: (r) => `${r.localAddress}:${r.localPort}`
                     },
                     {
                       key: 'remoteAddress',
-                      label: 'Удалённый адрес',
+                      label: tr('Удалённый адрес', 'Remote Endpoint'),
                       render: (r) => `${r.remoteAddress}:${r.remotePort}`
                     },
-                    { key: 'state', label: 'Состояние' }
+                    { key: 'state', label: tr('Состояние', 'State') }
                   ]}
                   data={network.connections}
                   compact
@@ -695,17 +705,17 @@ const HardwarePage: React.FC = () => {
       {activeTab === 'peripherals' && peripherals && (
         <div className="flex-col gap-12">
           <div className="flex justify-between items-center">
-            <span className="label">Подключённая периферия и питание</span>
+            <span className="label">{tr('Подключённая периферия и питание', 'Connected Peripherals & Power')}</span>
             <CopyBlockButton
-              label="Копировать всю периферию"
+              label={tr('Копировать всю периферию', 'Copy all peripherals')}
               getText={() =>
                 [
-                  battery?.hasBattery ? `Батарея: ${battery.model} (${battery.percent}%)` : '',
-                  `Клавиатуры: ${peripherals.keyboards.map((k) => k.name).join(', ') || 'Нет'}`,
-                  `Мыши: ${peripherals.mice.map((m) => m.name).join(', ') || 'Нет'}`,
-                  `Аудио: ${peripherals.audio.map((a) => a.name).join(', ') || 'Нет'}`,
-                  `Принтеры: ${peripherals.printers.map((p) => p.name).join(', ') || 'Нет'}`,
-                  `Bluetooth: ${peripherals.bluetooth.map((b) => b.name).join(', ') || 'Нет'}`
+                  battery?.hasBattery ? `${tr('Батарея', 'Battery')}: ${battery.model} (${battery.percent}%)` : '',
+                  `${tr('Клавиатуры', 'Keyboards')}: ${peripherals.keyboards.map((k) => k.name).join(', ') || tr('Нет', 'None')}`,
+                  `${tr('Мыши', 'Mice')}: ${peripherals.mice.map((m) => m.name).join(', ') || tr('Нет', 'None')}`,
+                  `${tr('Аудио', 'Audio')}: ${peripherals.audio.map((a) => a.name).join(', ') || tr('Нет', 'None')}`,
+                  `${tr('Принтеры', 'Printers')}: ${peripherals.printers.map((p) => p.name).join(', ') || tr('Нет', 'None')}`,
+                  `Bluetooth: ${peripherals.bluetooth.map((b) => b.name).join(', ') || tr('Нет', 'None')}`
                 ]
                   .filter(Boolean)
                   .join('\n')
@@ -716,41 +726,41 @@ const HardwarePage: React.FC = () => {
           {battery?.hasBattery && (
             <section className="panel">
               <div className="panel-header">
-                <span>Аккумуляторная батарея и питание</span>
+                <span>{tr('Аккумуляторная батарея и питание', 'Battery & Power')}</span>
                 <StatusBadge
-                  label={`${battery.percent}% (${battery.isCharging ? 'Зарядка' : 'От сети / Разряд'})`}
+                  label={`${battery.percent}% (${battery.isCharging ? tr('Зарядка', 'Charging') : tr('От сети / Разряд', 'AC / Discharging')})`}
                   variant={battery.percent > 25 ? 'success' : 'warning'}
                 />
               </div>
               <div className="panel-body">
                 <div className="kv-grid">
-                  <span className="kv-key">Модель</span>
+                  <span className="kv-key">{tr('Модель', 'Model')}</span>
                   <span className="kv-value">{battery.model}</span>
-                  <span className="kv-key">Ёмкость (проектная / текущая)</span>
+                  <span className="kv-key">{tr('Ёмкость (проектная / текущая)', 'Capacity (Design / Full Charge)')}</span>
                   <span className="kv-value">
                     {battery.designedCapacity && battery.maxCapacity
-                      ? `${battery.designedCapacity} / ${battery.maxCapacity} мВт·ч`
+                      ? `${battery.designedCapacity} / ${battery.maxCapacity} ${tr('мВт·ч', 'mWh')}`
                       : 'N/A'}
                   </span>
-                  <span className="kv-key">Износ батареи</span>
+                  <span className="kv-key">{tr('Износ батареи', 'Battery Wear')}</span>
                   <span className="kv-value">
                     {battery.wearPercent !== undefined ? (
                       <StatusBadge
-                        label={`${battery.wearPercent}% износа (здоровье ${(100 - battery.wearPercent).toFixed(1)}%)`}
+                        label={`${battery.wearPercent}% ${tr('износа', 'wear')} (${tr('здоровье', 'health')} ${(100 - battery.wearPercent).toFixed(1)}%)`}
                         variant={battery.wearPercent < 20 ? 'success' : battery.wearPercent < 40 ? 'warning' : 'danger'}
                       />
                     ) : (
                       'N/A'
                     )}
                   </span>
-                  <span className="kv-key">Напряжение / Мощность</span>
+                  <span className="kv-key">{tr('Напряжение / Мощность', 'Voltage / Power')}</span>
                   <span className="kv-value">
-                    {battery.voltage ? `${battery.voltage} В` : 'N/A'}
-                    {battery.powerWatts ? ` · ${battery.powerWatts} Вт` : ''}
+                    {battery.voltage ? `${battery.voltage} ${tr('В', 'V')}` : 'N/A'}
+                    {battery.powerWatts ? ` · ${battery.powerWatts} ${tr('Вт', 'W')}` : ''}
                   </span>
                   {battery.availablePowerPlans && battery.availablePowerPlans.length > 0 && (
                     <>
-                      <span className="kv-key">Схема питания Windows</span>
+                      <span className="kv-key">{tr('Схема питания Windows', 'Windows Power Plan')}</span>
                       <span className="kv-value">
                         <select
                           className="select"
@@ -778,15 +788,15 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Клавиатуры ({peripherals.keyboards.length}) и мыши ({peripherals.mice.length})</span>
+              <span>{tr('Клавиатуры', 'Keyboards')} ({peripherals.keyboards.length}) {tr('и мыши', '& Mice')} ({peripherals.mice.length})</span>
             </div>
             <div className="panel-body no-pad">
               <DataTable
                 columns={[
-                  { key: 'name', label: 'Устройство' },
-                  { key: 'description', label: 'Тип' },
-                  { key: 'manufacturer', label: 'Производитель' },
-                  { key: 'status', label: 'Статус' }
+                  { key: 'name', label: tr('Устройство', 'Device') },
+                  { key: 'description', label: tr('Тип', 'Type') },
+                  { key: 'manufacturer', label: tr('Производитель', 'Manufacturer') },
+                  { key: 'status', label: tr('Статус', 'Status') }
                 ]}
                 data={[...peripherals.keyboards, ...peripherals.mice]}
                 compact
@@ -796,14 +806,14 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Аудиоустройства ({peripherals.audio.length})</span>
+              <span>{tr('Аудиоустройства', 'Audio Devices')} ({peripherals.audio.length})</span>
             </div>
             <div className="panel-body no-pad">
               <DataTable
                 columns={[
-                  { key: 'name', label: 'Название' },
-                  { key: 'manufacturer', label: 'Производитель' },
-                  { key: 'status', label: 'Статус' }
+                  { key: 'name', label: tr('Название', 'Name') },
+                  { key: 'manufacturer', label: tr('Производитель', 'Manufacturer') },
+                  { key: 'status', label: tr('Статус', 'Status') }
                 ]}
                 data={peripherals.audio}
                 compact
@@ -813,16 +823,16 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Принтеры ({peripherals.printers.length})</span>
+              <span>{tr('Принтеры', 'Printers')} ({peripherals.printers.length})</span>
             </div>
             <div className="panel-body no-pad">
               <DataTable
                 columns={[
-                  { key: 'name', label: 'Имя' },
-                  { key: 'port', label: 'Порт' },
-                  { key: 'driver', label: 'Драйвер' },
-                  { key: 'isDefault', label: 'По умолч.', render: (r) => (r.isDefault ? 'Да' : 'Нет') },
-                  { key: 'status', label: 'Статус' }
+                  { key: 'name', label: tr('Имя', 'Name') },
+                  { key: 'port', label: tr('Порт', 'Port') },
+                  { key: 'driver', label: tr('Драйвер', 'Driver') },
+                  { key: 'isDefault', label: tr('По умолч.', 'Default'), render: (r) => (r.isDefault ? tr('Да', 'Yes') : tr('Нет', 'No')) },
+                  { key: 'status', label: tr('Статус', 'Status') }
                 ]}
                 data={peripherals.printers}
                 compact
@@ -832,18 +842,18 @@ const HardwarePage: React.FC = () => {
 
           <section className="panel">
             <div className="panel-header">
-              <span>Bluetooth-устройства ({peripherals.bluetooth.length})</span>
+              <span>{tr('Bluetooth-устройства', 'Bluetooth Devices')} ({peripherals.bluetooth.length})</span>
             </div>
             <div className="panel-body no-pad">
               <DataTable
                 columns={[
-                  { key: 'name', label: 'Устройство' },
-                  { key: 'manufacturer', label: 'Производитель' },
-                  { key: 'status', label: 'Статус' }
+                  { key: 'name', label: tr('Устройство', 'Device') },
+                  { key: 'manufacturer', label: tr('Производитель', 'Manufacturer') },
+                  { key: 'status', label: tr('Статус', 'Status') }
                 ]}
                 data={peripherals.bluetooth}
                 compact
-                emptyText="Bluetooth-устройства не обнаружены"
+                emptyText={tr('Bluetooth-устройства не обнаружены', 'No Bluetooth devices found')}
               />
             </div>
           </section>

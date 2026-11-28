@@ -13,6 +13,7 @@ export class TrayService {
   private lastCpuTemp = 0
   private monitoringEnabled = true
   private trayMode: AppSettings['trayMode'] = 'icon'
+  private language: AppSettings['language'] = 'ru'
   private overlayVisible = false
   private overlayLocked = false
   private onQuitCallback: () => void
@@ -141,22 +142,35 @@ export class TrayService {
   private rebuildContextMenu(): void {
     if (!this.tray) return
 
+    const isEn = this.language === 'en'
     const cpuText = `CPU: ${this.lastCpuLoad.toFixed(0)}%${this.lastCpuTemp > 0 ? ` (${Math.round(this.lastCpuTemp)}°C)` : ''}`
     const ramText = `RAM: ${this.lastMemPercent.toFixed(0)}%`
 
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Открыть PulseView',
+        label: isEn ? 'Open PulseView' : 'Открыть PulseView',
         click: () => this.showMainWindow()
       },
       {
-        label: this.overlayVisible ? 'Скрыть мини-оверлей' : 'Показать мини-оверлей',
+        label: this.overlayVisible
+          ? isEn
+            ? 'Hide Mini Overlay'
+            : 'Скрыть мини-оверлей'
+          : isEn
+            ? 'Show Mini Overlay'
+            : 'Показать мини-оверлей',
         click: () => {
           this.onToggleOverlayCallback?.()
         }
       },
       {
-        label: this.overlayLocked ? 'Открепить оверлей' : 'Закрепить оверлей на экране',
+        label: this.overlayLocked
+          ? isEn
+            ? 'Unlock Overlay'
+            : 'Открепить оверлей'
+          : isEn
+            ? 'Lock Overlay on Screen'
+            : 'Закрепить оверлей на экране',
         enabled: this.overlayVisible,
         click: () => {
           this.onToggleOverlayLockCallback?.()
@@ -167,13 +181,19 @@ export class TrayService {
       { label: ramText, enabled: false },
       { type: 'separator' },
       {
-        label: this.monitoringEnabled ? 'Приостановить мониторинг' : 'Возобновить мониторинг',
+        label: this.monitoringEnabled
+          ? isEn
+            ? 'Pause Monitoring'
+            : 'Приостановить мониторинг'
+          : isEn
+            ? 'Resume Monitoring'
+            : 'Возобновить мониторинг',
         click: () => {
           this.onToggleMonitoringCallback?.()
         }
       },
       {
-        label: 'Настройки',
+        label: isEn ? 'Settings' : 'Настройки',
         click: () => {
           this.showMainWindow()
           if (!this.mainWindow.isDestroyed()) {
@@ -183,7 +203,7 @@ export class TrayService {
       },
       { type: 'separator' },
       {
-        label: 'Выход',
+        label: isEn ? 'Exit' : 'Выход',
         click: () => {
           this.onQuitCallback()
         }
@@ -212,7 +232,11 @@ export class TrayService {
     this.lastCpuTemp = nextTemp
 
     const tempPart = nextTemp > 0 ? ` | ${nextTemp}°C` : ''
-    const statusSuffix = this.monitoringEnabled ? '' : ' [Пауза]'
+    const statusSuffix = this.monitoringEnabled
+      ? ''
+      : this.language === 'en'
+        ? ' [Paused]'
+        : ' [Пауза]'
     this.tray.setToolTip(`PulseView — CPU: ${nextCpu}%${tempPart} | RAM: ${nextMem}%${statusSuffix}`)
     if (this.trayMode !== 'icon') {
       this.refreshIcon()
@@ -224,6 +248,17 @@ export class TrayService {
     if (this.trayMode === mode) return
     this.trayMode = mode
     this.refreshIcon()
+  }
+
+  setLanguage(language: AppSettings['language']): void {
+    if (this.language === language) return
+    this.language = language
+    if (this.tray && !this.monitoringEnabled) {
+      this.tray.setToolTip(
+        language === 'en' ? 'PulseView — Monitoring paused' : 'PulseView — Мониторинг на паузе'
+      )
+    }
+    this.rebuildContextMenu()
   }
 
   setOverlayVisible(visible: boolean): void {

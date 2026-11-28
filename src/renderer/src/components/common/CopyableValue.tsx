@@ -1,6 +1,7 @@
 // Компонент для отображения текстовых/технических значений с удобным копированием в буфер обмена
 import React, { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { useThemeContext } from '../../contexts/ThemeContext'
 
 interface CopyableValueProps {
   value: string | number | undefined | null
@@ -14,9 +15,11 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
   value,
   display,
   mono = true,
-  title = 'Нажмите, чтобы скопировать',
+  title,
   className = ''
 }) => {
+  const { tr } = useThemeContext()
+  const resolvedTitle = title ?? tr('Нажмите, чтобы скопировать', 'Click to copy')
   const [copied, setCopied] = useState(false)
   const textValue = value !== undefined && value !== null ? String(value) : 'N/A'
   const isCopyable = Boolean(textValue && textValue !== 'N/A' && textValue !== '—')
@@ -54,8 +57,8 @@ export const CopyableValue: React.FC<CopyableValueProps> = ({
           type="button"
           className={`copyable-btn ${copied ? 'copied' : ''}`}
           onClick={(e) => void handleCopy(e)}
-          title={copied ? 'Скопировано!' : `${title}: ${textValue}`}
-          aria-label={`Копировать ${textValue}`}
+          title={copied ? tr('Скопировано!', 'Copied!') : `${resolvedTitle}: ${textValue}`}
+          aria-label={`${tr('Копировать', 'Copy')} ${textValue}`}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
         </button>

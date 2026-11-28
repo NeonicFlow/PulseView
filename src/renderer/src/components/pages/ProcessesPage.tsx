@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, FolderOpen, Layers, RefreshCw, Search, XCircle } from 'lucide-react'
 import type { ProcessItem } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
 import { CopyBlockButton } from '../common/CopyBlockButton'
 import { StatusBadge } from '../common/StatusBadge'
 
@@ -14,6 +15,7 @@ interface ProcessGroup {
 }
 
 const ProcessesPage: React.FC = () => {
+  const { language, tr } = useThemeContext()
   const [processes, setProcesses] = useState<ProcessItem[]>([])
   const [search, setSearch] = useState('')
   const [grouped, setGrouped] = useState(true)
@@ -69,18 +71,18 @@ const ProcessesPage: React.FC = () => {
 
     return list.sort((a, b) => {
       if (sortBy === 'cpu') return b.totalCpuSeconds - a.totalCpuSeconds
-      if (sortBy === 'name') return a.name.localeCompare(b.name, 'ru')
+      if (sortBy === 'name') return a.name.localeCompare(b.name, language)
       return b.totalMemoryMb - a.totalMemoryMb
     })
-  }, [filtered, sortBy])
+  }, [filtered, sortBy, language])
 
   const flatSorted = useMemo(() => {
     return [...filtered].sort((a, b) => {
       if (sortBy === 'cpu') return b.cpuSeconds - a.cpuSeconds
-      if (sortBy === 'name') return a.name.localeCompare(b.name, 'ru')
+      if (sortBy === 'name') return a.name.localeCompare(b.name, language)
       return b.memoryMb - a.memoryMb
     })
-  }, [filtered, sortBy])
+  }, [filtered, sortBy, language])
 
   const toggleExpand = (name: string): void => {
     setExpanded((prev) => {
@@ -96,8 +98,11 @@ const ProcessesPage: React.FC = () => {
     setConfirmKey(null)
     setStatusMsg(
       ok
-        ? `Процесс ${proc.name} (PID ${proc.pid}) завершён.`
-        : `Не удалось завершить ${proc.name} (требуются права администратора).`
+        ? tr(`Процесс ${proc.name} (PID ${proc.pid}) завершён.`, `Process ${proc.name} (PID ${proc.pid}) terminated.`)
+        : tr(
+            `Не удалось завершить ${proc.name} (требуются права администратора).`,
+            `Failed to terminate ${proc.name} (administrator privileges required).`
+          )
     )
     if (ok) void fetchProcesses()
   }
@@ -108,21 +113,30 @@ const ProcessesPage: React.FC = () => {
       if (await window.api.system.killProcess(p.pid)) killed += 1
     }
     setConfirmKey(null)
-    setStatusMsg(`Завершено процессов ${group.name}: ${killed} из ${group.items.length}.`)
+    setStatusMsg(
+      tr(
+        `Завершено процессов ${group.name}: ${killed} из ${group.items.length}.`,
+        `Terminated ${group.name} processes: ${killed} of ${group.items.length}.`
+      )
+    )
     void fetchProcesses()
   }
 
   if (loading && processes.length === 0) {
-    return <div className="loading">Сбор списка активных процессов...</div>
+    return <div className="loading">{tr('Сбор списка активных процессов...', 'Loading active processes...')}</div>
   }
 
   return (
     <div className="fade-in flex-col gap-12">
       <div className="flex items-center justify-between" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div className="flex items-center gap-8">
-          <h1 style={{ marginBottom: 0 }}>Процессы</h1>
+          <h1 style={{ marginBottom: 0 }}>{tr('Процессы', 'Processes')}</h1>
           <StatusBadge
-            label={grouped ? `${groups.length} приложений (${filtered.length} проц.)` : `${filtered.length} проц.`}
+            label={
+              grouped
+                ? `${groups.length} ${tr('приложений', 'apps')} (${filtered.length} ${tr('проц.', 'proc.')})`
+                : `${filtered.length} ${tr('проц.', 'proc.')}`
+            }
             variant="info"
           />
         </div>
@@ -133,7 +147,7 @@ const ProcessesPage: React.FC = () => {
             <input
               type="text"
               className="input search-input"
-              placeholder="Поиск по имени или PID..."
+              placeholder={tr('Поиск по имени или PID...', 'Search by name or PID...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -143,26 +157,26 @@ const ProcessesPage: React.FC = () => {
             type="button"
             className={`btn ${grouped ? 'btn-accent' : ''}`}
             onClick={() => setGrouped((g) => !g)}
-            title="Объединять процессы одного приложения"
+            title={tr('Объединять процессы одного приложения', 'Group processes by application')}
           >
             <Layers size={13} />
-            Группировка
+            {tr('Группировка', 'Group by app')}
           </button>
 
           <CopyBlockButton
-            label="Копировать список"
+            label={tr('Копировать список', 'Copy list')}
             getText={() =>
               grouped
                 ? groups
                   .map(
                     (g) =>
-                      `${g.name} (${g.items.length}) | ${g.totalMemoryMb} МБ | CPU ${g.totalCpuSeconds}с | ${g.totalThreads} потоков`
+                      `${g.name} (${g.items.length}) | ${g.totalMemoryMb} ${tr('МБ', 'MB')} | CPU ${g.totalCpuSeconds}${tr('с', 's')} | ${g.totalThreads} ${tr('потоков', 'threads')}`
                   )
                   .join('\n')
                 : flatSorted
                   .map(
                     (p) =>
-                      `${p.name} (PID ${p.pid}) | ${p.memoryMb} МБ | CPU ${p.cpuSeconds}с | ${p.threads} потоков`
+                      `${p.name} (PID ${p.pid}) | ${p.memoryMb} ${tr('МБ', 'MB')} | CPU ${p.cpuSeconds}${tr('с', 's')} | ${p.threads} ${tr('потоков', 'threads')}`
                   )
                   .join('\n')
             }
@@ -186,17 +200,17 @@ const ProcessesPage: React.FC = () => {
             <thead>
               <tr>
                 <th style={{ cursor: 'pointer' }} onClick={() => setSortBy('name')}>
-                  Приложение / Процесс {sortBy === 'name' ? '▼' : ''}
+                  {tr('Приложение / Процесс', 'Application / Process')} {sortBy === 'name' ? '▼' : ''}
                 </th>
                 <th>PID</th>
                 <th style={{ cursor: 'pointer' }} onClick={() => setSortBy('memory')}>
-                  Память (RAM) {sortBy === 'memory' ? '▼' : ''}
+                  {tr('Память (RAM)', 'Memory (RAM)')} {sortBy === 'memory' ? '▼' : ''}
                 </th>
                 <th style={{ cursor: 'pointer' }} onClick={() => setSortBy('cpu')}>
-                  CPU время {sortBy === 'cpu' ? '▼' : ''}
+                  {tr('CPU время', 'CPU Time')} {sortBy === 'cpu' ? '▼' : ''}
                 </th>
-                <th>Потоки</th>
-                <th className="text-right">Действия</th>
+                <th>{tr('Потоки', 'Threads')}</th>
+                <th className="text-right">{tr('Действия', 'Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,9 +244,9 @@ const ProcessesPage: React.FC = () => {
                             {isMulti && <StatusBadge label={String(g.items.length)} variant="neutral" />}
                           </div>
                         </td>
-                        <td>{isMulti ? 'группа' : g.items[0].pid}</td>
-                        <td className="nowrap">{g.totalMemoryMb.toFixed(1)} МБ</td>
-                        <td className="nowrap">{g.totalCpuSeconds.toFixed(1)} с</td>
+                        <td>{isMulti ? tr('группа', 'group') : g.items[0].pid}</td>
+                        <td className="nowrap">{g.totalMemoryMb.toFixed(1)} {tr('МБ', 'MB')}</td>
+                        <td className="nowrap">{g.totalCpuSeconds.toFixed(1)} {tr('с', 's')}</td>
                         <td>{g.totalThreads}</td>
                         <td className="text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
@@ -241,7 +255,7 @@ const ProcessesPage: React.FC = () => {
                                 type="button"
                                 className="btn"
                                 style={{ padding: '1px 6px', fontSize: 11 }}
-                                title={`Открыть папку: ${firstPath}`}
+                                title={`${tr('Открыть папку:', 'Open location:')} ${firstPath}`}
                                 onClick={() => void window.api.system.openProcessLocation(firstPath)}
                               >
                                 <FolderOpen size={11} />
@@ -256,14 +270,20 @@ const ProcessesPage: React.FC = () => {
                                   void (isMulti ? handleKillGroup(g) : handleKillSingle(g.items[0]))
                                 }
                               >
-                                {isMulti ? `Завершить все (${g.items.length})` : 'Подтвердить'}
+                                {isMulti
+                                  ? `${tr('Завершить все', 'Kill all')} (${g.items.length})`
+                                  : tr('Подтвердить', 'Confirm')}
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 className="btn"
                                 style={{ padding: '1px 6px', fontSize: 11, color: 'var(--danger)' }}
-                                title={isMulti ? 'Завершить все процессы группы' : 'Завершить процесс'}
+                                title={
+                                  isMulti
+                                    ? tr('Завершить все процессы группы', 'End all processes in group')
+                                    : tr('Завершить процесс', 'End process')
+                                }
                                 onClick={() => setConfirmKey(rowConfirmKey)}
                               >
                                 <XCircle size={11} />
@@ -283,8 +303,8 @@ const ProcessesPage: React.FC = () => {
                                 └ {p.name}
                               </td>
                               <td>{p.pid}</td>
-                              <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
-                              <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
+                              <td className="nowrap">{p.memoryMb.toFixed(1)} {tr('МБ', 'MB')}</td>
+                              <td className="nowrap">{p.cpuSeconds.toFixed(1)} {tr('с', 's')}</td>
                               <td>{p.threads}</td>
                               <td className="text-right">
                                 {confirmKey === subKey ? (
@@ -294,7 +314,7 @@ const ProcessesPage: React.FC = () => {
                                     style={{ padding: '1px 6px', fontSize: 11 }}
                                     onClick={() => void handleKillSingle(p)}
                                   >
-                                    Подтвердить
+                                    {tr('Подтвердить', 'Confirm')}
                                   </button>
                                 ) : (
                                   <button
@@ -319,8 +339,8 @@ const ProcessesPage: React.FC = () => {
                     <tr key={p.pid}>
                       <td>{p.name}</td>
                       <td>{p.pid}</td>
-                      <td className="nowrap">{p.memoryMb.toFixed(1)} МБ</td>
-                      <td className="nowrap">{p.cpuSeconds.toFixed(1)} с</td>
+                      <td className="nowrap">{p.memoryMb.toFixed(1)} {tr('МБ', 'MB')}</td>
+                      <td className="nowrap">{p.cpuSeconds.toFixed(1)} {tr('с', 's')}</td>
                       <td>{p.threads}</td>
                       <td className="text-right">
                         <div className="flex items-center gap-4" style={{ justifyContent: 'flex-end' }}>
@@ -341,7 +361,7 @@ const ProcessesPage: React.FC = () => {
                               style={{ padding: '1px 6px', fontSize: 11 }}
                               onClick={() => void handleKillSingle(p)}
                             >
-                              Подтвердить
+                              {tr('Подтвердить', 'Confirm')}
                             </button>
                           ) : (
                             <button

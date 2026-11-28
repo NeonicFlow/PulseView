@@ -1,11 +1,13 @@
 // Страница «Мониторы» — точная визуальная схема multi-display конфигурации и копирование сводки
 import React, { useEffect, useMemo, useState } from 'react'
 import type { MonitorInfo } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
 import { CopyBlockButton } from '../common/CopyBlockButton'
 import { DataTable, type Column } from '../common/DataTable'
 import { StatusBadge } from '../common/StatusBadge'
 
 const MonitorsPage: React.FC = () => {
+  const { tr } = useThemeContext()
   const [monitors, setMonitors] = useState<MonitorInfo[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -46,62 +48,65 @@ const MonitorsPage: React.FC = () => {
     }
   }, [monitors])
 
+  const localizeModel = (name: string): string =>
+    name.startsWith('Встроенный экран') ? name.replace('Встроенный экран', tr('Встроенный экран', 'Built-in display')) : name
+
   const formatMonitorLine = (m: MonitorInfo, idx: number): string =>
-    `#${idx + 1} ${m.model} (${m.manufacturer}) — ${m.width}×${m.height} @ ${m.refreshRate} Гц` +
-    `${m.diagonal > 0 ? `, ${m.diagonal}"` : ''}, масштаб ${Math.round(m.scaleFactor * 100)}%, ` +
-    `подключение: ${m.connection}${m.serial !== 'N/A' ? `, S/N: ${m.serial}` : ''}` +
-    `${m.isPrimary ? ' [Основной]' : ''}`
+    `#${idx + 1} ${localizeModel(m.model)} (${m.manufacturer}) — ${m.width}×${m.height} @ ${m.refreshRate} ${tr('Гц', 'Hz')}` +
+    `${m.diagonal > 0 ? `, ${m.diagonal}"` : ''}, ${tr('масштаб', 'scale')} ${Math.round(m.scaleFactor * 100)}%, ` +
+    `${tr('подключение', 'connection')}: ${m.connection}${m.serial !== 'N/A' ? `, S/N: ${m.serial}` : ''}` +
+    `${m.isPrimary ? ` [${tr('Основной', 'Primary')}]` : ''}`
 
   const columns: Column<MonitorInfo>[] = [
     {
       key: 'model',
-      label: 'Модель',
+      label: tr('Модель', 'Model'),
       render: (r, idx) => (
         <div className="flex items-center gap-8 nowrap">
           <span>
-            #{idx + 1} {r.model}
+            #{idx + 1} {localizeModel(r.model)}
           </span>
-          {r.isPrimary && <StatusBadge label="Основной" variant="accent" />}
+          {r.isPrimary && <StatusBadge label={tr('Основной', 'Primary')} variant="accent" />}
         </div>
       )
     },
-    { key: 'manufacturer', label: 'Вендор' },
+    { key: 'manufacturer', label: tr('Вендор', 'Vendor') },
     {
       key: 'width',
-      label: 'Разрешение',
+      label: tr('Разрешение', 'Resolution'),
       render: (r) => <span className="nowrap">{r.width} × {r.height}</span>
     },
     {
       key: 'refreshRate',
-      label: 'Частота',
-      render: (r) => <span className="nowrap">{r.refreshRate} Гц</span>
+      label: tr('Частота', 'Refresh'),
+      render: (r) => <span className="nowrap">{r.refreshRate} {tr('Гц', 'Hz')}</span>
     },
     {
       key: 'diagonal',
-      label: 'Диаг.',
+      label: tr('Диаг.', 'Size'),
       render: (r) => <span className="nowrap">{r.diagonal > 0 ? `${r.diagonal}"` : 'N/A'}</span>
     },
     {
       key: 'scaleFactor',
-      label: 'Масшт.',
+      label: tr('Масшт.', 'Scale'),
       render: (r) => `${Math.round(r.scaleFactor * 100)}%`
     },
     {
       key: 'brightness',
-      label: 'Яркость',
+      label: tr('Яркость', 'Bright.'),
       render: (r) => (r.brightness >= 0 ? `${r.brightness}%` : '—')
     },
     { key: 'serial', label: 'S/N', render: (r) => (r.serial !== 'N/A' ? r.serial : '—') },
-    { key: 'connection', label: 'Порт', render: (r) => <span className="nowrap">{r.connection}</span> }
+    { key: 'connection', label: tr('Порт', 'Port'), render: (r) => <span className="nowrap">{r.connection}</span> }
   ]
 
   if (loading) {
-    return <div className="loading">Чтение параметров дисплеев и EDID...</div>
+    return <div className="loading">{tr('Чтение параметров дисплеев и EDID...', 'Reading display parameters & EDID...')}</div>
   }
 
   return (
     <div className="fade-in flex-col gap-12">
-      <h1>Мониторы и конфигурация экранов ({monitors.length})</h1>
+      <h1>{tr('Мониторы и конфигурация экранов', 'Displays & Screen Layout')} ({monitors.length})</h1>
 
       <section className="monitor-visual">
         <div
@@ -117,7 +122,7 @@ const MonitorsPage: React.FC = () => {
             >
               <div className="flex items-center gap-6">
                 <span className="monitor-rect-number">{index}</span>
-                {monitor.isPrimary && <StatusBadge label="Основной" variant="accent" />}
+                {monitor.isPrimary && <StatusBadge label={tr('Основной', 'Primary')} variant="accent" />}
               </div>
               <div
                 className="truncate"
@@ -128,10 +133,10 @@ const MonitorsPage: React.FC = () => {
                   color: 'var(--text-primary)'
                 }}
               >
-                {monitor.model}
+                {localizeModel(monitor.model)}
               </div>
               <div className="monitor-rect-info">
-                {monitor.width}×{monitor.height} · {monitor.refreshRate} Гц
+                {monitor.width}×{monitor.height} · {monitor.refreshRate} {tr('Гц', 'Hz')}
                 {monitor.diagonal > 0 ? ` · ${monitor.diagonal}"` : ''}
               </div>
             </div>
@@ -141,9 +146,9 @@ const MonitorsPage: React.FC = () => {
 
       <section className="panel">
         <div className="panel-header">
-          <span>Детальные параметры дисплеев</span>
+          <span>{tr('Детальные параметры дисплеев', 'Detailed Display Parameters')}</span>
           <CopyBlockButton
-            label="Копировать всё"
+            label={tr('Копировать всё', 'Copy all')}
             getText={() => monitors.map((m, idx) => formatMonitorLine(m, idx)).join('\n')}
           />
         </div>

@@ -567,6 +567,7 @@ export interface OverviewData {
     vramUsed: number
     adapters?: Array<{
       model: string
+      kind?: GpuAdapter['kind']
       kindLabel: string
       vramTotal: number
     }>
@@ -643,6 +644,8 @@ export interface AppSettings {
   sensorsAutoSetupAttempted: boolean
   /** Режим отображения иконки в трее */
   trayMode: 'icon' | 'cpuTemp' | 'cpuLoad'
+  /** Язык интерфейса */
+  language: 'ru' | 'en'
   /** Параметры плавающего мини-оверлея */
   overlay: OverlaySettings
   /** Сохранённые размеры и позиция окна */

@@ -57,9 +57,13 @@ if (!gotLock) {
 
 function resolveWindowIcon(): string | undefined {
   const candidates = [
-    path.join(process.resourcesPath || '', 'assets', 'tray', 'tray-icon@2x.png'),
+    path.join(process.resourcesPath || '', 'assets', 'tray', 'app-icon.ico'),
+    path.join(process.resourcesPath || '', 'assets', 'tray', 'app-icon.png'),
     path.join(app.getAppPath(), 'build', 'icon.ico'),
-    path.join(__dirname, '../../build/icon.ico')
+    path.join(app.getAppPath(), 'build', 'icon.png'),
+    path.join(__dirname, '../../build/icon.ico'),
+    path.join(__dirname, '../../build/icon.png'),
+    path.join(process.resourcesPath || '', 'assets', 'tray', 'tray-icon@2x.png')
   ]
   return candidates.find((p) => p && existsSync(p))
 }
@@ -429,6 +433,7 @@ function createMainWindow(): void {
   const isDarkBg =
     settings.theme === 'dark' || (settings.theme === 'system' && nativeTheme.shouldUseDarkColors)
 
+  const windowIcon = resolveWindowIcon()
   mainWindow = new BrowserWindow({
     width: bounds.width,
     height: bounds.height,
@@ -439,7 +444,7 @@ function createMainWindow(): void {
     frame: false,
     show: false,
     backgroundColor: isDarkBg ? '#1a1a1a' : '#f3f3f3',
-    icon: resolveWindowIcon(),
+    icon: windowIcon,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -447,6 +452,9 @@ function createMainWindow(): void {
       sandbox: false
     }
   })
+  if (windowIcon && process.platform === 'win32') {
+    mainWindow.setIcon(windowIcon)
+  }
 
   let boundsSaveTimer: NodeJS.Timeout | null = null
   const scheduleBoundsSave = (): void => {
@@ -515,12 +523,14 @@ function createMainWindow(): void {
     }
   )
   trayService.setTrayMode(settings.trayMode)
+  trayService.setLanguage(settings.language)
   trayService.createTray()
 
   registerIpcHandlers(mainWindow, {
     onSettingsChanged: (updated) => {
       applyNativeTheme(updated.theme)
       trayService?.setTrayMode(updated.trayMode)
+      trayService?.setLanguage(updated.language)
       applyOverlaySettings(updated.overlay)
       startPollingLoop(updated.pollInterval)
     },

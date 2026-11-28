@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lhmPath: null,
   sensorsAutoSetupAttempted: false,
   trayMode: 'icon',
+  language: 'ru',
   overlay: DEFAULT_OVERLAY_SETTINGS,
   windowBounds: null
 }
@@ -47,6 +48,7 @@ const store = new Store<AppSettings>({
     lhmPath: { anyOf: [{ type: 'null' }, { type: 'string' }], default: null },
     sensorsAutoSetupAttempted: { type: 'boolean', default: false },
     trayMode: { type: 'string', enum: ['icon', 'cpuTemp', 'cpuLoad'], default: 'icon' },
+    language: { type: 'string', enum: ['ru', 'en'], default: 'ru' },
     overlay: {
       type: 'object',
       properties: {

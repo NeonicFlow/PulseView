@@ -2,21 +2,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Usb } from 'lucide-react'
 import type { UsbDevice } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
 import { CopyBlockButton } from '../common/CopyBlockButton'
 import { DataTable, type Column } from '../common/DataTable'
 import { StatusBadge, type BadgeVariant } from '../common/StatusBadge'
 
 type CategoryFilter = 'all' | 'storage' | 'hid' | 'audio' | 'other'
-
-const CATEGORY_LABELS: Record<UsbDevice['category'], string> = {
-  storage: 'Накопитель',
-  hid: 'HID',
-  audio: 'Аудио',
-  video: 'Видео',
-  hub: 'Хаб',
-  bluetooth: 'Bluetooth',
-  other: 'Прочее'
-}
 
 const CATEGORY_VARIANTS: Record<UsbDevice['category'], BadgeVariant> = {
   storage: 'accent',
@@ -29,6 +20,16 @@ const CATEGORY_VARIANTS: Record<UsbDevice['category'], BadgeVariant> = {
 }
 
 const USBPage: React.FC = () => {
+  const { tr } = useThemeContext()
+  const categoryLabels: Record<UsbDevice['category'], string> = {
+    storage: tr('Накопитель', 'Storage'),
+    hid: 'HID',
+    audio: tr('Аудио', 'Audio'),
+    video: tr('Видео', 'Video'),
+    hub: tr('Хаб', 'Hub'),
+    bluetooth: 'Bluetooth',
+    other: tr('Прочее', 'Other')
+  }
   const [devices, setDevices] = useState<UsbDevice[]>([])
   const [filter, setFilter] = useState<CategoryFilter>('all')
   const [search, setSearch] = useState('')
@@ -56,15 +57,15 @@ const USBPage: React.FC = () => {
       if (evt.added.length > 0) {
         const addedSet = new Set(evt.added.map((d) => d.deviceId))
         setHighlightedIds(addedSet)
-        setLastEventMsg(`Подключено: ${evt.added.map((d) => d.name).join(', ')}`)
+        setLastEventMsg(`${tr('Подключено', 'Connected')}: ${evt.added.map((d) => d.name).join(', ')}`)
         setTimeout(() => setHighlightedIds(new Set()), 4000)
       } else if (evt.removed.length > 0) {
-        setLastEventMsg(`Отключено: ${evt.removed.map((d) => d.name).join(', ')}`)
+        setLastEventMsg(`${tr('Отключено', 'Disconnected')}: ${evt.removed.map((d) => d.name).join(', ')}`)
       }
     })
 
     return () => unsubscribe()
-  }, [loadUsb])
+  }, [loadUsb, tr])
 
   const filteredDevices = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -91,8 +92,8 @@ const USBPage: React.FC = () => {
   }, [devices, filter, search])
 
   const columns: Column<UsbDevice>[] = [
-    { key: 'name', label: 'Устройство', sortable: true },
-    { key: 'manufacturer', label: 'Производитель', sortable: true },
+    { key: 'name', label: tr('Устройство', 'Device'), sortable: true },
+    { key: 'manufacturer', label: tr('Производитель', 'Manufacturer'), sortable: true },
     {
       key: 'vid',
       label: 'VID:PID',
@@ -100,16 +101,16 @@ const USBPage: React.FC = () => {
     },
     {
       key: 'category',
-      label: 'Категория',
+      label: tr('Категория', 'Category'),
       sortable: true,
       render: (r) => (
-        <StatusBadge label={CATEGORY_LABELS[r.category]} variant={CATEGORY_VARIANTS[r.category]} />
+        <StatusBadge label={categoryLabels[r.category]} variant={CATEGORY_VARIANTS[r.category]} />
       )
     },
-    { key: 'speed', label: 'Скорость', sortable: true, render: (r) => <span className="nowrap">{r.speed}</span> },
+    { key: 'speed', label: tr('Скорость', 'Speed'), sortable: true, render: (r) => <span className="nowrap">{r.speed}</span> },
     {
       key: 'status',
-      label: 'Статус',
+      label: tr('Статус', 'Status'),
       render: (r) => (
         <StatusBadge label={r.status} variant={r.status === 'OK' ? 'success' : 'warning'} />
       )
@@ -117,15 +118,15 @@ const USBPage: React.FC = () => {
   ]
 
   if (loading) {
-    return <div className="loading">Сканирование USB-шины...</div>
+    return <div className="loading">{tr('Сканирование USB-шины...', 'Scanning USB bus...')}</div>
   }
 
   return (
     <div className="fade-in flex-col gap-12">
       <div className="usb-header justify-between">
         <div className="flex items-center gap-12">
-          <h1 style={{ marginBottom: 0 }}>USB-устройства</h1>
-          <StatusBadge label={`${devices.length} подключено`} variant="accent" />
+          <h1 style={{ marginBottom: 0 }}>{tr('USB-устройства', 'USB Devices')}</h1>
+          <StatusBadge label={`${devices.length} ${tr('подключено', 'connected')}`} variant="accent" />
         </div>
 
         <div className="flex items-center gap-8">
@@ -134,25 +135,25 @@ const USBPage: React.FC = () => {
             <input
               type="text"
               className="input search-input"
-              placeholder="Поиск по названию или VID:PID..."
+              placeholder={tr('Поиск по названию или VID:PID...', 'Search by name or VID:PID...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <CopyBlockButton
-            label="Копировать список"
+            label={tr('Копировать список', 'Copy list')}
             getText={() =>
               filteredDevices
                 .map(
                   (d) =>
-                    `${d.name} | ${d.manufacturer} | ${d.vid}:${d.pid} | ${CATEGORY_LABELS[d.category]} | ${d.speed}`
+                    `${d.name} | ${d.manufacturer} | ${d.vid}:${d.pid} | ${categoryLabels[d.category]} | ${d.speed}`
                 )
                 .join('\n')
             }
           />
           <button type="button" className="btn" onClick={() => void loadUsb()}>
             <Usb size={14} />
-            Обновить
+            {tr('Обновить', 'Refresh')}
           </button>
         </div>
       </div>
@@ -174,11 +175,11 @@ const USBPage: React.FC = () => {
       <div className="tabs">
         {(
           [
-            ['all', `Все (${devices.length})`],
-            ['storage', 'Накопители'],
-            ['hid', 'HID (мыши/клав.)'],
-            ['audio', 'Аудио'],
-            ['other', 'Прочее']
+            ['all', `${tr('Все', 'All')} (${devices.length})`],
+            ['storage', tr('Накопители', 'Storage')],
+            ['hid', tr('HID (мыши/клав.)', 'HID (Mice/Keyboards)')],
+            ['audio', tr('Аудио', 'Audio')],
+            ['other', tr('Прочее', 'Other')]
           ] as Array<[CategoryFilter, string]>
         ).map(([key, label]) => (
           <button
@@ -199,7 +200,7 @@ const USBPage: React.FC = () => {
             data={filteredDevices}
             rowKey={(r) => r.deviceId}
             rowClassName={(r) => (highlightedIds.has(r.deviceId) ? 'badge-success' : '')}
-            emptyText="USB-устройства по заданному фильтру не найдены"
+            emptyText={tr('USB-устройства по заданному фильтру не найдены', 'No USB devices match this filter')}
           />
         </div>
       </section>

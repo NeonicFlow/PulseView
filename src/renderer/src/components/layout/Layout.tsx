@@ -3,10 +3,12 @@ import React, { useEffect, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import type { LiveData } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
 import { Sidebar } from './Sidebar'
 import { TitleBar } from './TitleBar'
 
 const Layout: React.FC = () => {
+  const { tr } = useThemeContext()
   const navigate = useNavigate()
   const [live, setLive] = useState<LiveData | null>(null)
   const [monitoringEnabled, setMonitoringEnabled] = useState(true)
@@ -63,9 +65,11 @@ const Layout: React.FC = () => {
   }
 
   const formatNet = (bps: number): string => {
-    if (!bps || bps <= 0) return '0 КБ/с'
-    if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(1)} МБ/с`
-    return `${(bps / 1024).toFixed(0)} КБ/с`
+    const kb = tr('КБ/с', 'KB/s')
+    const mb = tr('МБ/с', 'MB/s')
+    if (!bps || bps <= 0) return `0 ${kb}`
+    if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(1)} ${mb}`
+    return `${(bps / 1024).toFixed(0)} ${kb}`
   }
 
   return (
@@ -81,20 +85,28 @@ const Layout: React.FC = () => {
         <div className="statusbar-group">
           <span className="statusbar-item">
             <span className={`statusbar-dot ${monitoringEnabled ? '' : 'paused'}`} />
-            <span>{monitoringEnabled ? 'Мониторинг активен' : 'Мониторинг на паузе'}</span>
+            <span>
+              {monitoringEnabled
+                ? tr('Мониторинг активен', 'Monitoring active')
+                : tr('Мониторинг на паузе', 'Monitoring paused')}
+            </span>
           </span>
           <button
             type="button"
             className="statusbar-toggle-btn"
             onClick={() => void handleToggleMonitoring()}
-            title={monitoringEnabled ? 'Приостановить сбор данных' : 'Возобновить сбор данных'}
+            title={
+              monitoringEnabled
+                ? tr('Приостановить сбор данных', 'Pause telemetry polling')
+                : tr('Возобновить сбор данных', 'Resume telemetry polling')
+            }
           >
             {monitoringEnabled ? <Pause size={10} /> : <Play size={10} />}
-            <span>{monitoringEnabled ? 'Пауза' : 'Включить'}</span>
+            <span>{monitoringEnabled ? tr('Пауза', 'Pause') : tr('Включить', 'Resume')}</span>
           </button>
           {live?.temperatures?.lhmActive !== undefined && (
             <span className="statusbar-item label">
-              Датчики: {live.temperatures.lhmActive ? 'LHM WMI' : 'Windows WMI'}
+              {tr('Датчики:', 'Sensors:')} {live.temperatures.lhmActive ? 'LHM WMI' : 'Windows WMI'}
             </span>
           )}
         </div>
@@ -107,7 +119,7 @@ const Layout: React.FC = () => {
             RAM: {live ? `${live.memory.usedPercent.toFixed(1)}%` : '—'}
           </span>
           <span className="statusbar-item">
-            Сеть: ↓ {live ? formatNet(live.network.rxSec) : '—'} · ↑{' '}
+            {tr('Сеть:', 'Net:')} ↓ {live ? formatNet(live.network.rxSec) : '—'} · ↑{' '}
             {live ? formatNet(live.network.txSec) : '—'}
           </span>
         </div>

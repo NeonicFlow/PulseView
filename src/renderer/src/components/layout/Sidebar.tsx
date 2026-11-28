@@ -13,19 +13,12 @@ import {
   Usb
 } from 'lucide-react'
 
+import { useThemeContext } from '../../contexts/ThemeContext'
+
 const STORAGE_KEY = 'pulseview:sidebar-collapsed'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Обзор', shortcut: 'Ctrl+1', icon: LayoutDashboard, end: true },
-  { to: '/hardware', label: 'Комплектующие', shortcut: 'Ctrl+2', icon: Cpu },
-  { to: '/temperatures', label: 'Температуры', shortcut: 'Ctrl+3', icon: Thermometer },
-  { to: '/processes', label: 'Процессы', shortcut: 'Ctrl+4', icon: Activity },
-  { to: '/usb', label: 'USB', shortcut: 'Ctrl+5', icon: Usb },
-  { to: '/monitors', label: 'Мониторы', shortcut: 'Ctrl+6', icon: Monitor },
-  { to: '/settings', label: 'Настройки', shortcut: 'Ctrl+7', icon: Settings }
-]
-
 export const Sidebar: React.FC = () => {
+  const { tr } = useThemeContext()
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) === 'true'
@@ -33,7 +26,17 @@ export const Sidebar: React.FC = () => {
       return false
     }
   })
-  const [version, setVersion] = useState<string>('1.0.0')
+  const [version, setVersion] = useState<string>('1.1.0')
+
+  const navItems = [
+    { to: '/', label: tr('Обзор', 'Overview'), shortcut: 'Ctrl+1', icon: LayoutDashboard, end: true },
+    { to: '/hardware', label: tr('Комплектующие', 'Hardware'), shortcut: 'Ctrl+2', icon: Cpu },
+    { to: '/temperatures', label: tr('Температуры', 'Temperatures'), shortcut: 'Ctrl+3', icon: Thermometer },
+    { to: '/processes', label: tr('Процессы', 'Processes'), shortcut: 'Ctrl+4', icon: Activity },
+    { to: '/usb', label: 'USB', shortcut: 'Ctrl+5', icon: Usb },
+    { to: '/monitors', label: tr('Мониторы', 'Monitors'), shortcut: 'Ctrl+6', icon: Monitor },
+    { to: '/settings', label: tr('Настройки', 'Settings'), shortcut: 'Ctrl+7', icon: Settings }
+  ]
 
   useEffect(() => {
     window.api.app
@@ -60,13 +63,13 @@ export const Sidebar: React.FC = () => {
         type="button"
         className="sidebar-toggle"
         onClick={toggleCollapsed}
-        title={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+        title={collapsed ? tr('Развернуть меню', 'Expand sidebar') : tr('Свернуть меню', 'Collapse sidebar')}
       >
         <Menu size={16} />
       </button>
 
       <nav className="sidebar-nav">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon
           return (
             <NavLink
@@ -87,11 +90,11 @@ export const Sidebar: React.FC = () => {
       <div className="sidebar-bottom">
         <NavLink
           to="/about"
-          data-tooltip="О программе"
+          data-tooltip={tr('О программе', 'About')}
           className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
         >
           <Info size={18} />
-          <span className="sidebar-item-label">О программе</span>
+          <span className="sidebar-item-label">{tr('О программе', 'About')}</span>
         </NavLink>
         <div className="sidebar-version">v{version}</div>
       </div>

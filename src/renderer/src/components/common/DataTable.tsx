@@ -1,5 +1,6 @@
 // Универсальная плотная таблица данных с сортировкой и моноширинными значениями
 import React, { useMemo, useState } from 'react'
+import { useThemeContext } from '../../contexts/ThemeContext'
 
 export interface Column<T> {
   key: string
@@ -23,10 +24,12 @@ export function DataTable<T extends object>({
   columns,
   data,
   compact = false,
-  emptyText = 'Нет данных для отображения',
+  emptyText,
   rowKey,
   rowClassName
 }: DataTableProps<T>) {
+  const { language, tr } = useThemeContext()
+  const resolvedEmpty = emptyText ?? tr('Нет данных для отображения', 'No data to display')
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortAsc, setSortAsc] = useState(true)
 
@@ -49,13 +52,13 @@ export function DataTable<T extends object>({
         return sortAsc ? av - bv : bv - av
       }
       return sortAsc
-        ? String(av ?? '').localeCompare(String(bv ?? ''), 'ru')
-        : String(bv ?? '').localeCompare(String(av ?? ''), 'ru')
+        ? String(av ?? '').localeCompare(String(bv ?? ''), language)
+        : String(bv ?? '').localeCompare(String(av ?? ''), language)
     })
-  }, [data, sortKey, sortAsc])
+  }, [data, sortKey, sortAsc, language])
 
   if (data.length === 0) {
-    return <div className="data-table-empty">{emptyText}</div>
+    return <div className="data-table-empty">{resolvedEmpty}</div>
   }
 
   return (

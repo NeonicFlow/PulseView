@@ -94,6 +94,7 @@ export async function buildOverviewData(): Promise<OverviewData> {
       vramUsed: temps.gpu.memoryUsed || gpu.vramUsed || 0,
       adapters: gpu.adapters?.map((a) => ({
         model: a.model,
+        kind: a.kind,
         kindLabel: a.kindLabel,
         vramTotal: a.vramTotal
       }))
@@ -137,10 +138,12 @@ async function buildPrintableReportHtml(): Promise<string> {
     getNetworkInfo()
   ])
 
-  const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} ГБ`
+  const isEn = settingsStore.get('language') === 'en'
+  const t = (ru: string, en: string): string => (isEn ? en : ru)
+  const gb = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(1)} ${t('ГБ', 'GB')}`
 
   return `<!DOCTYPE html>
-  <html lang="ru">
+  <html lang="${isEn ? 'en' : 'ru'}">
   <head>
     <meta charset="utf-8" />
     <style>
@@ -154,50 +157,50 @@ async function buildPrintableReportHtml(): Promise<string> {
     </style>
   </head>
   <body>
-    <h1>PulseView — Системный отчёт</h1>
-    <div class="meta">Сформировано: ${escapeHtml(new Date().toLocaleString('ru-RU'))} | Хост: ${escapeHtml(overview.os.hostname)} | Пользователь: ${escapeHtml(overview.os.fullName)} (${escapeHtml(overview.os.username)})</div>
-    <h2>Система и процессор</h2>
+    <h1>PulseView — ${t('Системный отчёт', 'System Report')}</h1>
+    <div class="meta">${t('Сформировано', 'Generated')}: ${escapeHtml(new Date().toLocaleString(isEn ? 'en-US' : 'ru-RU'))} | ${t('Хост', 'Host')}: ${escapeHtml(overview.os.hostname)} | ${t('Пользователь', 'User')}: ${escapeHtml(overview.os.fullName)} (${escapeHtml(overview.os.username)})</div>
+    <h2>${t('Система и процессор', 'System & Processor')}</h2>
     <table>
-      <tr><th>ОС</th><td>${escapeHtml(overview.os.name)} ${escapeHtml(overview.os.version)}</td></tr>
-      <tr><th>Процессор</th><td>${escapeHtml(overview.cpu.model)} (${overview.cpu.cores} ядер / ${overview.cpu.threads} потоков, ${overview.cpu.frequency} ГГц)</td></tr>
-      <tr><th>Видеокарта</th><td>${
+      <tr><th>${t('ОС', 'OS')}</th><td>${escapeHtml(overview.os.name)} ${escapeHtml(overview.os.version)}</td></tr>
+      <tr><th>${t('Процессор', 'Processor')}</th><td>${escapeHtml(overview.cpu.model)} (${overview.cpu.cores} ${t('ядер', 'cores')} / ${overview.cpu.threads} ${t('потоков', 'threads')}, ${overview.cpu.frequency} ${t('ГГц', 'GHz')})</td></tr>
+      <tr><th>${t('Видеокарта', 'Graphics')}</th><td>${
         overview.gpu.adapters && overview.gpu.adapters.length > 1
           ? overview.gpu.adapters
-              .map((a) => `${escapeHtml(a.kindLabel)}: ${escapeHtml(a.model)}${a.vramTotal > 0 ? ` (${a.vramTotal} МБ)` : ''}`)
+              .map((a) => `${escapeHtml(a.kindLabel)}: ${escapeHtml(a.model)}${a.vramTotal > 0 ? ` (${a.vramTotal} ${t('МБ', 'MB')})` : ''}`)
               .join(' | ')
-          : `${escapeHtml(overview.gpu.model)} (VRAM: ${overview.gpu.vramTotal} МБ)`
+          : `${escapeHtml(overview.gpu.model)} (VRAM: ${overview.gpu.vramTotal} ${t('МБ', 'MB')})`
       }</td></tr>
-      <tr><th>Оперативная память</th><td>${gb(overview.memory.used)} / ${gb(overview.memory.total)} (${escapeHtml(overview.memory.type)} ${overview.memory.frequency || ''} МГц)</td></tr>
-      <tr><th>Материнская плата</th><td>${escapeHtml(mb.manufacturer)} ${escapeHtml(mb.model)} | BIOS: ${escapeHtml(mb.biosVendor)} ${escapeHtml(mb.biosVersion)}</td></tr>
-      <tr><th>Температуры</th><td>CPU: ${temps.cpu.current || 'N/A'} °C | GPU: ${temps.gpu.current || 'N/A'} °C</td></tr>
+      <tr><th>${t('Оперативная память', 'Memory (RAM)')}</th><td>${gb(overview.memory.used)} / ${gb(overview.memory.total)} (${escapeHtml(overview.memory.type)} ${overview.memory.frequency || ''} ${t('МГц', 'MHz')})</td></tr>
+      <tr><th>${t('Материнская плата', 'Motherboard')}</th><td>${escapeHtml(mb.manufacturer)} ${escapeHtml(mb.model)} | BIOS: ${escapeHtml(mb.biosVendor)} ${escapeHtml(mb.biosVersion)}</td></tr>
+      <tr><th>${t('Температуры', 'Temperatures')}</th><td>CPU: ${temps.cpu.current || 'N/A'} °C | GPU: ${temps.gpu.current || 'N/A'} °C</td></tr>
     </table>
-    <h2>Накопители (${overview.storage.length})</h2>
+    <h2>${t('Накопители', 'Storage')} (${overview.storage.length})</h2>
     <table>
-      <tr><th>Модель</th><th>Тип</th><th>Интерфейс</th><th>Объём</th><th>SMART</th><th>Темп.</th></tr>
+      <tr><th>${t('Модель', 'Model')}</th><th>${t('Тип', 'Type')}</th><th>${t('Интерфейс', 'Interface')}</th><th>${t('Объём', 'Capacity')}</th><th>SMART</th><th>${t('Темп.', 'Temp.')}</th></tr>
       ${overview.storage.map((d) => `<tr><td>${escapeHtml(d.model)}</td><td>${escapeHtml(d.type)}</td><td>${escapeHtml(d.interfaceType)}</td><td>${gb(d.size)}</td><td>${escapeHtml(d.smartStatus)}</td><td>${d.temperature ? d.temperature + ' °C' : 'N/A'}</td></tr>`).join('')}
     </table>
-    <h2>Сеть (${network.adapters.length})</h2>
+    <h2>${t('Сеть', 'Network')} (${network.adapters.length})</h2>
     <table>
-      <tr><th>Интерфейс</th><th>IPv4</th><th>MAC</th><th>Скорость</th><th>Статус</th></tr>
-      ${network.adapters.map((a) => `<tr><td>${escapeHtml(a.iface)}</td><td>${escapeHtml(a.ip4)}</td><td>${escapeHtml(a.mac)}</td><td>${a.speed || '—'} Мбит/с</td><td>${escapeHtml(a.state)}</td></tr>`).join('')}
+      <tr><th>${t('Интерфейс', 'Interface')}</th><th>IPv4</th><th>MAC</th><th>${t('Скорость', 'Speed')}</th><th>${t('Статус', 'State')}</th></tr>
+      ${network.adapters.map((a) => `<tr><td>${escapeHtml(a.iface)}</td><td>${escapeHtml(a.ip4)}</td><td>${escapeHtml(a.mac)}</td><td>${a.speed || '—'} ${t('Мбит/с', 'Mbps')}</td><td>${escapeHtml(a.state)}</td></tr>`).join('')}
     </table>
-    <h2>Мониторы (${monitors.length})</h2>
+    <h2>${t('Мониторы', 'Displays')} (${monitors.length})</h2>
     <table>
-      <tr><th>Модель</th><th>Разрешение</th><th>Частота</th><th>Масштаб</th><th>Основной</th></tr>
-      ${monitors.map((m) => `<tr><td>${escapeHtml(m.model)}</td><td>${m.width}×${m.height}</td><td>${m.refreshRate} Гц</td><td>${Math.round(m.scaleFactor * 100)}%</td><td>${m.isPrimary ? 'Да' : 'Нет'}</td></tr>`).join('')}
+      <tr><th>${t('Модель', 'Model')}</th><th>${t('Разрешение', 'Resolution')}</th><th>${t('Частота', 'Refresh')}</th><th>${t('Масштаб', 'Scale')}</th><th>${t('Основной', 'Primary')}</th></tr>
+      ${monitors.map((m) => `<tr><td>${escapeHtml(m.model)}</td><td>${m.width}×${m.height}</td><td>${m.refreshRate} ${t('Гц', 'Hz')}</td><td>${Math.round(m.scaleFactor * 100)}%</td><td>${m.isPrimary ? t('Да', 'Yes') : t('Нет', 'No')}</td></tr>`).join('')}
     </table>
-    <h2>USB-устройства (${usb.length})</h2>
+    <h2>${t('USB-устройства', 'USB Devices')} (${usb.length})</h2>
     <table>
-      <tr><th>Устройство</th><th>Производитель</th><th>VID:PID</th><th>Категория</th><th>Скорость</th></tr>
+      <tr><th>${t('Устройство', 'Device')}</th><th>${t('Производитель', 'Manufacturer')}</th><th>VID:PID</th><th>${t('Категория', 'Category')}</th><th>${t('Скорость', 'Speed')}</th></tr>
       ${usb.map((u) => `<tr><td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.manufacturer)}</td><td>${escapeHtml(u.vid)}:${escapeHtml(u.pid)}</td><td>${escapeHtml(u.category)}</td><td>${escapeHtml(u.speed)}</td></tr>`).join('')}
     </table>
-    <h2>Периферия</h2>
+    <h2>${t('Периферия', 'Peripherals')}</h2>
     <table>
-      <tr><th>Клавиатуры</th><td>${peripherals.keyboards.map((k) => escapeHtml(k.name)).join(', ') || 'Нет'}</td></tr>
-      <tr><th>Мыши</th><td>${peripherals.mice.map((m) => escapeHtml(m.name)).join(', ') || 'Нет'}</td></tr>
-      <tr><th>Аудио</th><td>${peripherals.audio.map((a) => escapeHtml(a.name)).join(', ') || 'Нет'}</td></tr>
-      <tr><th>Принтеры</th><td>${peripherals.printers.map((p) => escapeHtml(p.name)).join(', ') || 'Нет'}</td></tr>
-      <tr><th>Bluetooth</th><td>${peripherals.bluetooth.map((b) => escapeHtml(b.name)).join(', ') || 'Нет'}</td></tr>
+      <tr><th>${t('Клавиатуры', 'Keyboards')}</th><td>${peripherals.keyboards.map((k) => escapeHtml(k.name)).join(', ') || t('Нет', 'None')}</td></tr>
+      <tr><th>${t('Мыши', 'Mice')}</th><td>${peripherals.mice.map((m) => escapeHtml(m.name)).join(', ') || t('Нет', 'None')}</td></tr>
+      <tr><th>${t('Аудио', 'Audio')}</th><td>${peripherals.audio.map((a) => escapeHtml(a.name)).join(', ') || t('Нет', 'None')}</td></tr>
+      <tr><th>${t('Принтеры', 'Printers')}</th><td>${peripherals.printers.map((p) => escapeHtml(p.name)).join(', ') || t('Нет', 'None')}</td></tr>
+      <tr><th>Bluetooth</th><td>${peripherals.bluetooth.map((b) => escapeHtml(b.name)).join(', ') || t('Нет', 'None')}</td></tr>
     </table>
   </body>
   </html>`

@@ -18,11 +18,15 @@ const DEFAULT_OV: OverlaySettings = {
 }
 
 const OverlayPage: React.FC = () => {
-  const { temperatureUnit } = useThemeContext()
+  const { temperatureUnit, language, tr } = useThemeContext()
   const [live, setLive] = useState<LiveData | null>(null)
   const [ov, setOv] = useState<OverlaySettings>(DEFAULT_OV)
   const [clock, setClock] = useState(() =>
-    new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    new Date().toLocaleTimeString(language === 'en' ? 'en-US' : 'ru-RU', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    })
   )
 
   useEffect(() => {
@@ -35,7 +39,13 @@ const OverlayPage: React.FC = () => {
     const unsubLive = window.api.system.onLiveData(setLive)
     const unsubOv = window.api.app.onOverlaySettingsChanged(setOv)
     const timer = setInterval(() => {
-      setClock(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))
+      setClock(
+        new Date().toLocaleTimeString(language === 'en' ? 'en-US' : 'ru-RU', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        })
+      )
     }, 10_000)
 
     return () => {
@@ -44,12 +54,14 @@ const OverlayPage: React.FC = () => {
       unsubOv()
       clearInterval(timer)
     }
-  }, [])
+  }, [language])
 
   const formatNet = (bps: number): string => {
-    if (!bps || bps <= 0) return '0 КБ/с'
-    if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(1)} МБ/с`
-    return `${(bps / 1024).toFixed(0)} КБ/с`
+    const kb = tr('КБ/с', 'KB/s')
+    const mb = tr('МБ/с', 'MB/s')
+    if (!bps || bps <= 0) return `0 ${kb}`
+    if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(1)} ${mb}`
+    return `${(bps / 1024).toFixed(0)} ${kb}`
   }
 
   const formatTemp = (c: number): string => {
@@ -128,7 +140,7 @@ const OverlayPage: React.FC = () => {
             type="button"
             className="overlay-action"
             onClick={() => void window.api.app.setOverlayLocked(true)}
-            title="Закрепить на экране (включить сквозные клики)"
+            title={tr('Закрепить на экране (включить сквозные клики)', 'Lock on screen (enable click-through)')}
           >
             <Lock size={11} />
           </button>
@@ -136,7 +148,7 @@ const OverlayPage: React.FC = () => {
             type="button"
             className="overlay-close"
             onClick={() => void window.api.app.toggleOverlay()}
-            title="Скрыть мини-оверлей"
+            title={tr('Скрыть мини-оверлей', 'Hide mini overlay')}
           >
             <X size={12} />
           </button>

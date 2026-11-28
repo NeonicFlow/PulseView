@@ -24,13 +24,15 @@ async function main() {
     console.log(`Generated ${size}x${size} PNG`);
   }
 
-  // Save 256px as build/icon.png
+  // Save 256px as build/icon.png and assets/tray/app-icon.png
   await fs.writeFile(path.join(ROOT_DIR, 'build', 'icon.png'), pngBuffers[SIZES.indexOf(256)]);
+  await fs.writeFile(path.join(ROOT_DIR, 'assets', 'tray', 'app-icon.png'), pngBuffers[SIZES.indexOf(256)]);
 
   // Generate .ico from all sizes
   const icoBuffer = await toIco(pngBuffers);
   await fs.writeFile(path.join(ROOT_DIR, 'build', 'icon.ico'), icoBuffer);
-  console.log('Generated build/icon.ico');
+  await fs.writeFile(path.join(ROOT_DIR, 'assets', 'tray', 'app-icon.ico'), icoBuffer);
+  console.log('Generated build/icon.ico & assets/tray/app-icon.ico');
 
   // Generate tray icons
   const traySvg = await fs.readFile(path.join(ROOT_DIR, 'assets', 'tray', 'tray-icon.svg'));

@@ -1,6 +1,7 @@
 // Компактная кнопка копирования целого блока или таблицы (скопом) в шапке панели
 import React, { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
+import { useThemeContext } from '../../contexts/ThemeContext'
 
 interface CopyBlockButtonProps {
   getText: () => string
@@ -10,9 +11,12 @@ interface CopyBlockButtonProps {
 
 export const CopyBlockButton: React.FC<CopyBlockButtonProps> = ({
   getText,
-  label = 'Копировать всё',
-  copiedLabel = 'Скопировано'
+  label,
+  copiedLabel
 }) => {
+  const { tr } = useThemeContext()
+  const resolvedLabel = label ?? tr('Копировать всё', 'Copy all')
+  const resolvedCopied = copiedLabel ?? tr('Скопировано', 'Copied')
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async (): Promise<void> => {
@@ -43,10 +47,10 @@ export const CopyBlockButton: React.FC<CopyBlockButtonProps> = ({
       className="btn"
       style={{ padding: '2px 8px', fontSize: 11 }}
       onClick={() => void handleCopy()}
-      title="Скопировать весь раздел в буфер обмена"
+      title={tr('Скопировать весь раздел в буфер обмена', 'Copy entire section to clipboard')}
     >
       {copied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
-      <span>{copied ? copiedLabel : label}</span>
+      <span>{copied ? resolvedCopied : resolvedLabel}</span>
     </button>
   )
 }
