@@ -1,0 +1,459 @@
+// Страница «Температуры» — датчики CPU/GPU/дисков, частоты, напряжения, троттлинг, запись CSV и PawnIO
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  AlertTriangle,
+  FileSpreadsheet,
+  RotateCcw,
+  ShieldAlert,
+  Square
+} from 'lucide-react'
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts'
+import type { TemperatureData } from '../../../../shared/types'
+import { useThemeContext } from '../../contexts/ThemeContext'
+import { CopyBlockButton } from '../common/CopyBlockButton'
+import { DataTable } from '../common/DataTable'
+import { StatusBadge } from '../common/StatusBadge'
+
+interface TempPoint {
+  time: string
+  cpu: number | null
+  gpu: number | null
+  chipset: number | null
+}
+
+function getTempClass(tempC: number): string {
+  if (tempC >= 90) return 'temp-critical'
+  if (tempC >= 80) return 'temp-hot'
+  if (tempC >= 60) return 'temp-warm'
+  return 'temp-cool'
+}
+
+function formatTempValue(tempC: number, unit: 'celsius' | 'fahrenheit'): string {
+  if (tempC <= 0) return 'N/A'
+  if (unit === 'fahrenheit') {
+    return `${(tempC * 1.8 + 32).toFixed(1)}°F`
+  }
+  return `${tempC}°C`
+}
+
+const TemperaturesPage: React.FC = () => {
+  const { temperatureUnit } = useThemeContext()
+  const [temps, setTemps] = useState<TemperatureData | null>(null)
+  const [history, setHistory] = useState<TempPoint[]>([])
+  const [sessionMinMax, setSessionMinMax] = useState<{ min: number; max: number }>({
+    min: 0,
+    max: 0
+  })
+  const [elevateMsg, setElevateMsg] = useState<string>('')
+  const [recording, setRecording] = useState(false)
+  const [csvCount, setCsvCount] = useState(0)
+  const csvRowsRef = useRef<string[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let mounted = true
+
+    const applySample = (data: TemperatureData, cpuLoadPct = 0, gpuLoadPct = 0): void => {
+      setTemps(data)
+      if (data.cpu.current > 0) {
+        setSessionMinMax((prev) => ({
+          min: prev.min === 0 ? data.cpu.current : Math.min(prev.min, data.cpu.current),
+          max: Math.max(prev.max, data.cpu.current)
+        }))
+      }
+      const timeLabel = new Date().toLocaleTimeString('ru-RU', {
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      })
+      setHistory((prev) => [
+        ...prev.slice(-119),
+        {
+          time: timeLabel,
+          cpu: data.cpu.current > 0 ? data.cpu.current : null,
+          gpu: data.gpu.current > 0 ? data.gpu.current : null,
+          chipset: data.chipset.current > 0 ? data.chipset.current : null
+        }
+      ])
+
+      if (recording) {
+        csvRowsRef.current.push(
+          [
+            new Date().toISOString(),
+            data.cpu.current || '',
+            cpuLoadPct || '',
+            data.cpu.powerWatts || '',
+            data.gpu.current || '',
+            gpuLoadPct || data.gpu.load || '',
+            data.chipset.current || ''
+          ].join(';')
+        )
+        setCsvCount(csvRowsRef.current.length)
+      }
+      setLoading(false)
+    }
+
+    window.api.system
+      .getTemperatures()
+      .then((data) => {
+        if (mounted) applySample(data)
+      })
+      .catch((err) => {
+        console.error('Ошибка чтения датчиков температуры:', err)
+        if (mounted) setLoading(false)
+      })
+
+    const unsubscribe = window.api.system.onLiveData((live) => {
+      if (mounted && live.temperatures) {
+        applySample(live.temperatures, live.cpu.load, live.gpu.load)
+      }
+    })
+
+    return () => {
+      mounted = false
+      unsubscribe()
+    }
+  }, [recording])
+
+  const handleSetupSensors = async (): Promise<void> => {
+    setElevateMsg('Настройка встроенного драйвера PawnIO и службы датчиков (подтвердите UAC)...')
+    try {
+      const res = await window.api.app.setupSensorsOneClick()
+      if (res.status === 'ok') {
+        setElevateMsg('Датчики настроены и запущены! Температуры CPU и вентиляторы обновятся через 1–2 секунды.')
+      } else if (res.status === 'not-found') {
+        setElevateMsg('Файлы сенсорного модуля не найдены в assets/lhm.')
+      } else {
+        setElevateMsg('Настройка отменена пользователем.')
+      }
+    } catch {
+      setElevateMsg('Не удалось настроить сенсорный модуль.')
+    }
+  }
+
+  const handleToggleCsv = async (): Promise<void> => {
+    if (!recording) {
+      csvRowsRef.current = []
+      setCsvCount(0)
+      setRecording(true)
+      setElevateMsg('Запись лога датчиков в реальном времени запущена...')
+      return
+    }
+
+    setRecording(false)
+    if (csvRowsRef.current.length === 0) {
+      setElevateMsg('Нет записанных строк для сохранения.')
+      return
+    }
+    const header = 'Timestamp;CPU_Temp_C;CPU_Load_%;CPU_Power_W;GPU_Temp_C;GPU_Load_%;Chipset_Temp_C'
+    const csv = [header, ...csvRowsRef.current].join('\n')
+    const res = await window.api.app.exportCsv(csv)
+    setElevateMsg(
+      res.success ? `CSV-лог сохранён: ${res.filePath}` : 'Сохранение CSV отменено пользователем.'
+    )
+  }
+
+  const handleResetPeaks = (): void => {
+    const current = temps?.cpu.current || 0
+    setSessionMinMax({ min: current, max: current })
+  }
+
+  if (loading && !temps) {
+    return <div className="loading">Опрос температурных датчиков...</div>
+  }
+
+  const needsFullSetup = !temps?.lhmActive || !temps?.pawnIoInstalled
+  const unitSuffix = temperatureUnit === 'fahrenheit' ? '°F' : '°C'
+  const toChartTemp = (c: number | null): number | null =>
+    c === null ? null : temperatureUnit === 'fahrenheit' ? Number((c * 1.8 + 32).toFixed(1)) : c
+  const chartHistory = history.map((pt) => ({
+    time: pt.time,
+    cpu: toChartTemp(pt.cpu),
+    gpu: toChartTemp(pt.gpu),
+    chipset: toChartTemp(pt.chipset)
+  }))
+
+  return (
+    <div className="fade-in flex-col gap-12">
+      <div className="flex items-center justify-between">
+        <h1 style={{ marginBottom: 0 }}>Температурные датчики и вентиляторы</h1>
+        <div className="flex items-center gap-8">
+          <button
+            type="button"
+            className={`btn ${recording ? 'btn-danger' : ''}`}
+            style={{ padding: '2px 8px', fontSize: 11 }}
+            onClick={() => void handleToggleCsv()}
+            title="Записать показания датчиков в CSV-файл"
+          >
+            {recording ? <Square size={11} /> : <FileSpreadsheet size={12} />}
+            {recording ? `Стоп и CSV (${csvCount})` : 'Запись CSV'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            style={{ padding: '2px 8px', fontSize: 11 }}
+            onClick={handleResetPeaks}
+            title="Сбросить минимальное и максимальное значения за сессию"
+          >
+            <RotateCcw size={12} />
+            Сброс мин/макс
+          </button>
+          <CopyBlockButton
+            label="Копировать датчики"
+            getText={() => {
+              if (!temps) return ''
+              return [
+                `CPU: ${formatTempValue(temps.cpu.current, temperatureUnit)} (мин ${formatTempValue(sessionMinMax.min, temperatureUnit)}, макс ${formatTempValue(sessionMinMax.max, temperatureUnit)})`,
+                temps.cpu.powerWatts ? `Мощность CPU: ${temps.cpu.powerWatts} Вт` : '',
+                `GPU: ${formatTempValue(temps.gpu.current, temperatureUnit)} (${temps.gpu.load ?? 0}% | ${temps.gpu.coreClock ?? 0} МГц)`,
+                temps.chipset.current > 0
+                  ? `Чипсет: ${formatTempValue(temps.chipset.current, temperatureUnit)}`
+                  : '',
+                ...temps.disks.map((d) => `Диск ${d.name}: ${formatTempValue(d.temp, temperatureUnit)}`),
+                ...temps.fans.map((f) => `Вентилятор ${f.name}: ${f.rpm} RPM`)
+              ]
+                .filter(Boolean)
+                .join('\n')
+            }}
+          />
+        </div>
+      </div>
+
+      {needsFullSetup && (
+        <div className="temp-warning justify-between" style={{ flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-8" style={{ flex: 1, minWidth: 260 }}>
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+            <span>
+              {!temps?.pawnIoInstalled
+                ? 'Сейчас отображается общая тепловая зона Windows. Для поядерных температур CPU и оборотов вентиляторов выполните 1-кратную настройку встроенного модуля датчиков.'
+                : 'Служба встроенных датчиков не запущена. Нажмите кнопку справа для автоматического запуска.'}
+            </span>
+          </div>
+          <button type="button" className="btn btn-accent" onClick={() => void handleSetupSensors()}>
+            <ShieldAlert size={14} />
+            Настроить датчики (1 клик)
+          </button>
+        </div>
+      )}
+
+      {temps?.throttling && temps.throttling.length > 0 && (
+        <div className="temp-warning" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+          <AlertTriangle size={16} />
+          <span>Обнаружен троттлинг / лимит: {temps.throttling.join(', ')}</span>
+        </div>
+      )}
+
+      {elevateMsg && (
+        <div className="label" style={{ color: 'var(--accent)' }}>
+          {elevateMsg}
+        </div>
+      )}
+
+      <div className="sensor-grid">
+        <div className="sensor-card">
+          <div className="sensor-name">Процессор (CPU)</div>
+          <div
+            className={`sensor-value ${temps && temps.cpu.current > 0 ? getTempClass(temps.cpu.current) : ''
+              }`}
+          >
+            {temps ? formatTempValue(temps.cpu.current, temperatureUnit) : 'N/A'}
+          </div>
+          {sessionMinMax.max > 0 && (
+            <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
+              мин {formatTempValue(sessionMinMax.min, temperatureUnit)} / макс{' '}
+              {formatTempValue(sessionMinMax.max, temperatureUnit)}
+            </div>
+          )}
+        </div>
+
+        <div className="sensor-card">
+          <div className="sensor-name">Видеокарта (GPU)</div>
+          <div
+            className={`sensor-value ${temps && temps.gpu.current > 0 ? getTempClass(temps.gpu.current) : ''
+              }`}
+          >
+            {temps ? formatTempValue(temps.gpu.current, temperatureUnit) : 'N/A'}
+          </div>
+          <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
+            {temps?.gpu.load !== undefined ? `${temps.gpu.load}%` : ''}
+            {temps?.gpu.coreClock ? ` · ${temps.gpu.coreClock} МГц` : ''}
+            {temps?.gpu.powerWatts ? ` · ${temps.gpu.powerWatts} Вт` : ''}
+          </div>
+        </div>
+
+        {temps && temps.chipset.current > 0 && (
+          <div className="sensor-card">
+            <div className="sensor-name">Чипсет / Плата</div>
+            <div className={`sensor-value ${getTempClass(temps.chipset.current)}`}>
+              {formatTempValue(temps.chipset.current, temperatureUnit)}
+            </div>
+          </div>
+        )}
+
+        {temps?.cpu.powerWatts !== undefined && temps.cpu.powerWatts > 0 && (
+          <div className="sensor-card">
+            <div className="sensor-name">Мощность CPU</div>
+            <div className="sensor-value" style={{ color: 'var(--accent)' }}>
+              {temps.cpu.powerWatts} Вт
+            </div>
+            {temps.cpu.voltage ? (
+              <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
+                {temps.cpu.voltage} В
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {temps?.disks.map((disk, idx) => (
+          <div key={idx} className="sensor-card">
+            <div className="sensor-name" title={disk.name}>
+              {disk.name}
+            </div>
+            <div className={`sensor-value ${getTempClass(disk.temp)}`}>
+              {formatTempValue(disk.temp, temperatureUnit)}
+            </div>
+            {disk.remainingLife !== undefined && (
+              <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
+                Ресурс: {disk.remainingLife}%
+              </div>
+            )}
+          </div>
+        ))}
+
+        {temps?.cpu.cores.map((coreTemp, idx) => (
+          <div key={`core-${idx}`} className="sensor-card">
+            <div className="sensor-name">CPU Core #{idx + 1}</div>
+            <div className={`sensor-value ${getTempClass(coreTemp)}`}>
+              {formatTempValue(coreTemp, temperatureUnit)}
+            </div>
+            {temps.cpu.coreClocks?.[idx] ? (
+              <div className="label" style={{ fontSize: 10, marginTop: 2 }}>
+                {temps.cpu.coreClocks[idx]} МГц
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <section className="panel">
+        <div className="panel-header">
+          <span>Динамика температур в реальном времени</span>
+          <div className="flex items-center gap-8">
+            <StatusBadge
+              label={`PawnIO: ${temps?.pawnIoInstalled ? 'установлен' : 'не установлен'}`}
+              variant={temps?.pawnIoInstalled ? 'success' : 'warning'}
+            />
+            <span className="label">Последние {history.length} замеров</span>
+          </div>
+        </div>
+        <div className="panel-body">
+          <div className="temp-chart-container" style={{ border: 'none', padding: 0 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartHistory} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                <CartesianGrid stroke="var(--border-light)" strokeDasharray="3 3" />
+                <XAxis dataKey="time" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                <YAxis
+                  domain={temperatureUnit === 'fahrenheit' ? [68, 225] : [20, 105]}
+                  unit={unitSuffix}
+                  tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-secondary)',
+                    borderColor: 'var(--border-color)',
+                    fontSize: 12
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Line
+                  type="monotone"
+                  dataKey="cpu"
+                  name={`CPU (${unitSuffix})`}
+                  stroke="#0078d4"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                  connectNulls
+                />
+                <Line
+                  type="monotone"
+                  dataKey="gpu"
+                  name={`GPU (${unitSuffix})`}
+                  stroke="#16c60c"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                  connectNulls
+                />
+                {(temps?.chipset.current || history.some((p) => p.chipset !== null)) ? (
+                  <Line
+                    type="monotone"
+                    dataKey="chipset"
+                    name={`Чипсет (${unitSuffix})`}
+                    stroke="#f7630c"
+                    strokeWidth={1.5}
+                    dot={false}
+                    isAnimationActive={false}
+                    connectNulls
+                  />
+                ) : null}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
+      <div className="overview-grid">
+        <section className="panel">
+          <div className="panel-header">
+            <span>Вентиляторы ({temps?.fans.length ?? 0})</span>
+          </div>
+          <div className="panel-body no-pad">
+            <DataTable
+              columns={[
+                { key: 'name', label: 'Вентилятор / Канал' },
+                { key: 'rpm', label: 'Скорость (RPM)', render: (r) => `${r.rpm} об/мин` }
+              ]}
+              data={temps?.fans ?? []}
+              compact
+              emptyText={
+                temps?.lhmActive && temps?.pawnIoInstalled
+                  ? 'Аппаратные тахометры вентиляторов не обнаружены (контроллер ноутбука скрывает их от системы)'
+                  : 'Обороты вентиляторов станут доступны после включения датчиков (PawnIO + UAC)'
+              }
+            />
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <span>Напряжения ({temps?.voltages?.length ?? 0})</span>
+          </div>
+          <div className="panel-body no-pad">
+            <DataTable
+              columns={[
+                { key: 'name', label: 'Линия' },
+                { key: 'value', label: 'Напряжение', render: (r) => `${r.value} В` }
+              ]}
+              data={temps?.voltages ?? []}
+              compact
+              emptyText="Напряжения появятся при активных расширенных датчиках"
+            />
+          </div>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export default TemperaturesPage

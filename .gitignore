@@ -1,0 +1,10 @@
+node_modules
+out
+dist
+tools/*/bin
+tools/*/obj
+build/icon.ico
+build/icon.png
+.env
+.env.*
+*.log

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- IC Package Pins (4 per side) -->
+  <g fill="#555555">
+    <!-- Top pins -->
+    <rect x="68" y="20" width="12" height="20" rx="3" />
+    <rect x="104" y="20" width="12" height="20" rx="3" />
+    <rect x="140" y="20" width="12" height="20" rx="3" />
+    <rect x="176" y="20" width="12" height="20" rx="3" />
+    <!-- Bottom pins -->
+    <rect x="68" y="216" width="12" height="20" rx="3" />
+    <rect x="104" y="216" width="12" height="20" rx="3" />
+    <rect x="140" y="216" width="12" height="20" rx="3" />
+    <rect x="176" y="216" width="12" height="20" rx="3" />
+    <!-- Left pins -->
+    <rect x="20" y="68" width="20" height="12" rx="3" />
+    <rect x="20" y="104" width="20" height="12" rx="3" />
+    <rect x="20" y="140" width="20" height="12" rx="3" />
+    <rect x="20" y="176" width="20" height="12" rx="3" />
+    <!-- Right pins -->
+    <rect x="216" y="68" width="20" height="12" rx="3" />
+    <rect x="216" y="104" width="20" height="12" rx="3" />
+    <rect x="216" y="140" width="20" height="12" rx="3" />
+    <rect x="216" y="176" width="20" height="12" rx="3" />
+  </g>
+
+  <!-- Main CPU Chip Body -->
+  <rect x="38" y="38" width="180" height="180" rx="18" ry="18" fill="#3a3a3a" stroke="#555555" stroke-width="4" />
+
+  <!-- Subtle Inner Die Frame & Circuit Grid -->
+  <rect x="54" y="54" width="148" height="148" rx="10" fill="none" stroke="#484848" stroke-width="1.5" />
+  <g stroke="#454545" stroke-width="1">
+    <line x1="88" y1="56" x2="88" y2="200" />
+    <line x1="128" y1="56" x2="128" y2="200" />
+    <line x1="168" y1="56" x2="168" y2="200" />
+    <line x1="56" y1="88" x2="200" y2="88" />
+    <line x1="56" y1="168" x2="200" y2="168" />
+  </g>
+
+  <!-- Subtle Circuit Dots -->
+  <g fill="#4f4f4f">
+    <circle cx="68" cy="68" r="2.5" />
+    <circle cx="188" cy="68" r="2.5" />
+    <circle cx="68" cy="188" r="2.5" />
+    <circle cx="188" cy="188" r="2.5" />
+    <circle cx="88" cy="88" r="2.2" />
+    <circle cx="128" cy="88" r="2.2" />
+    <circle cx="168" cy="88" r="2.2" />
+    <circle cx="88" cy="168" r="2.2" />
+    <circle cx="128" cy="168" r="2.2" />
+    <circle cx="168" cy="168" r="2.2" />
+  </g>
+
+  <!-- Heartbeat / Pulse ECG Line -->
+  <path
+    d="M 48 128 L 90 128 L 112 72 L 144 184 L 166 128 L 208 128"
+    fill="none"
+    stroke="#4ca6e8"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
