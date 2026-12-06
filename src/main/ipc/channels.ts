@@ -47,7 +47,9 @@ export const IPC_CHANNELS = {
   OVERLAY_GET_STATE: 'overlay:get-state',
   OVERLAY_SET_LOCKED: 'overlay:set-locked',
   OVERLAY_SET_PRESET: 'overlay:set-preset',
+  OVERLAY_RESIZE: 'overlay:resize',
   OVERLAY_SETTINGS_CHANGED: 'overlay:settings-changed',
+  OVERLAY_STATE_CHANGED: 'overlay:state-changed',
 
   // Управление состоянием мониторинга (вкл/пауза)
   MONITORING_GET_STATE: 'monitoring:get-state',
@@ -102,6 +104,7 @@ export const ALLOWED_INVOKE_CHANNELS = new Set<string>([
   IPC_CHANNELS.OVERLAY_GET_STATE,
   IPC_CHANNELS.OVERLAY_SET_LOCKED,
   IPC_CHANNELS.OVERLAY_SET_PRESET,
+  IPC_CHANNELS.OVERLAY_RESIZE,
   IPC_CHANNELS.MONITORING_GET_STATE,
   IPC_CHANNELS.MONITORING_SET_ENABLED
 ])

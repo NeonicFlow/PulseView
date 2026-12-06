@@ -31,7 +31,7 @@ exports.default = async function afterPack(context) {
     return
   }
 
-  const version = context.packager.appInfo.version || '1.1.0'
+  const version = context.packager.appInfo.version || '1.2.0'
   execFileSync(
     rceditPath,
     [

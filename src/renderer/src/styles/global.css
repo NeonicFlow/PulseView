@@ -1435,6 +1435,14 @@ button.quick-tile:hover {
   text-decoration: underline;
 }
 
+.about-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .gap-6 {
   gap: 6px;
 }
@@ -1475,31 +1483,38 @@ button.quick-tile:hover {
 
 /* === Плавающий мини-оверлей поверх всех окон === */
 .overlay-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  height: 36px;
-  padding: 0 10px 0 12px;
+  width: max-content;
+  height: 28px;
+  padding: 0 7px 0 9px;
   background: rgba(24, 24, 24, 0.9);
   color: #f0f0f0;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
-  font-size: 11.5px;
-  gap: 8px;
+  font-size: 11px;
+  line-height: 1;
+  gap: 6px;
 }
 
 .overlay-drag {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex: 1;
+  gap: 6px;
   -webkit-app-region: drag;
   white-space: nowrap;
 }
 
+.overlay-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
 .overlay-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #16c60c;
   flex-shrink: 0;
@@ -1514,8 +1529,8 @@ button.quick-tile:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   border-radius: 3px;
   color: #aaaaaa;
 }
@@ -1526,26 +1541,29 @@ button.quick-tile:hover {
 }
 
 /* Размеры оверлея (sm / md / lg) и закреплённое состояние */
-.overlay-pill {
-  border-radius: 6px;
+.overlay-pill.size-sm {
+  height: 24px;
+  font-size: 10px;
+  padding: 0 5px 0 7px;
+  gap: 5px;
 }
 
-.overlay-pill.size-sm {
-  height: 30px;
-  font-size: 10.5px;
-  padding: 0 8px 0 10px;
+.overlay-pill.size-sm .overlay-drag {
+  gap: 5px;
 }
 
 .overlay-pill.size-md {
-  height: 36px;
-  font-size: 11.5px;
-  padding: 0 10px 0 12px;
+  height: 28px;
+  font-size: 11px;
+  padding: 0 7px 0 9px;
+  gap: 6px;
 }
 
 .overlay-pill.size-lg {
-  height: 44px;
-  font-size: 13px;
-  padding: 0 12px 0 14px;
+  height: 34px;
+  font-size: 12.5px;
+  padding: 0 9px 0 11px;
+  gap: 7px;
 }
 
 .overlay-pill.locked {
@@ -1557,8 +1575,8 @@ button.quick-tile:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   border-radius: 3px;
   color: #aaaaaa;
 }

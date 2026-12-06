@@ -25,9 +25,11 @@ export const TitleBar: React.FC = () => {
 
     const unsubscribe = window.api.window.onMaximizeChange(setIsMaximized)
     const unsubOv = window.api.app.onOverlaySettingsChanged((ov) => setOverlayLocked(ov.locked))
+    const unsubOvState = window.api.app.onOverlayStateChanged(setOverlayOpen)
     return () => {
       unsubscribe()
       unsubOv()
+      unsubOvState()
     }
   }, [])
 

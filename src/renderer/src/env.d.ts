@@ -62,9 +62,11 @@ interface Window {
       setOverlayPreset: (
         preset: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-right'
       ) => Promise<void>
+      resizeOverlay: (width: number, height: number) => Promise<void>
       onOverlaySettingsChanged: (
         callback: (settings: import('../../shared/types').OverlaySettings) => void
       ) => () => void
+      onOverlayStateChanged: (callback: (visible: boolean) => void) => () => void
       openConfigDir: () => Promise<string>
       openExternal: (url: string) => Promise<boolean>
       onNavigate: (callback: (route: string) => void) => () => void

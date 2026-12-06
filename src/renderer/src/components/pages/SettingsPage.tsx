@@ -7,7 +7,7 @@ import { useSettings } from '../../hooks/useSettings'
 import { Toggle } from '../common/Toggle'
 
 const SettingsPage: React.FC = () => {
-  const { settings, loading, updateSetting, resetSettings } = useSettings()
+  const { settings, loading, updateSetting, resetSettings, reloadSettings } = useSettings()
   const { setThemePreference, setLanguage, refreshThemeFromSettings, tr } = useThemeContext()
   const [exportStatus, setExportStatus] = useState<string>('')
   const [confirmReset, setConfirmReset] = useState(false)
@@ -18,7 +18,16 @@ const SettingsPage: React.FC = () => {
       .getOverlayState()
       .then(setOverlayVisible)
       .catch(() => {})
-  }, [])
+
+    const unsubOvState = window.api.app.onOverlayStateChanged(setOverlayVisible)
+    const unsubOvSettings = window.api.app.onOverlaySettingsChanged(() => {
+      void reloadSettings()
+    })
+    return () => {
+      unsubOvState()
+      unsubOvSettings()
+    }
+  }, [reloadSettings])
 
   const updateOverlay = <K extends keyof OverlaySettings>(key: K, val: OverlaySettings[K]): void => {
     void updateSetting('overlay', { ...settings.overlay, [key]: val })

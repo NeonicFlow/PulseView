@@ -1,5 +1,5 @@
 // Компактный настраиваемый плавающий оверлей поверх всех окон (FPS, CPU, GPU, RAM, Сеть, закрепление)
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Lock, X } from 'lucide-react'
 import type { LiveData, OverlaySettings } from '../../../../shared/types'
 import { useThemeContext } from '../../contexts/ThemeContext'
@@ -21,6 +21,8 @@ const OverlayPage: React.FC = () => {
   const { temperatureUnit, language, tr } = useThemeContext()
   const [live, setLive] = useState<LiveData | null>(null)
   const [ov, setOv] = useState<OverlaySettings>(DEFAULT_OV)
+  const pillRef = useRef<HTMLDivElement | null>(null)
+  const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 })
   const [clock, setClock] = useState(() =>
     new Date().toLocaleTimeString(language === 'en' ? 'en-US' : 'ru-RU', {
       hour: '2-digit',
@@ -119,14 +121,38 @@ const OverlayPage: React.FC = () => {
 
   const alpha = Math.max(0.3, Math.min(1, ov.opacity / 100))
 
+  useLayoutEffect(() => {
+    const el = pillRef.current
+    if (!el) return
+
+    const syncSize = (): void => {
+      const rect = el.getBoundingClientRect()
+      const w = Math.ceil(rect.width)
+      const h = Math.ceil(rect.height)
+      if (w > 0 && h > 0 && (w !== lastSizeRef.current.w || h !== lastSizeRef.current.h)) {
+        lastSizeRef.current = { w, h }
+        void window.api.app.resizeOverlay(w, h)
+      }
+    }
+
+    syncSize()
+    const observer = new ResizeObserver(syncSize)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ov, live, clock, language, temperatureUnit])
+
+  const displayItems =
+    items.length > 0 ? items : [<span key="brand">PulseView</span>]
+
   return (
     <div
+      ref={pillRef}
       className={`overlay-pill size-${ov.size} ${ov.locked ? 'locked' : ''}`}
       style={{ backgroundColor: `rgba(22, 22, 24, ${alpha})` }}
     >
       <div className="overlay-drag mono">
         <span className="overlay-dot" />
-        {items.map((node, i) => (
+        {displayItems.map((node, i) => (
           <React.Fragment key={i}>
             {i > 0 && <span className="overlay-sep">|</span>}
             {node}
@@ -135,7 +161,7 @@ const OverlayPage: React.FC = () => {
       </div>
 
       {!ov.locked && (
-        <div className="flex items-center gap-4">
+        <div className="overlay-controls">
           <button
             type="button"
             className="overlay-action"

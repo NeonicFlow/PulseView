@@ -382,7 +382,9 @@ export async function getTemperatures(force = false, wantFps = false): Promise<T
 
         if (result.fans.length === 0 && wmi?.wmiFans) {
           for (const f of wmi.wmiFans) {
-            if (f.Name) result.fans.push({ name: f.Name, rpm: f.DesiredSpeed ?? 0 })
+            if (f.Name && typeof f.DesiredSpeed === 'number' && f.DesiredSpeed > 0) {
+              result.fans.push({ name: f.Name, rpm: f.DesiredSpeed })
+            }
           }
         }
 

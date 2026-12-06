@@ -218,6 +218,7 @@ export function registerIpcHandlers(
     getOverlayVisible: () => boolean
     setOverlayLocked: (locked: boolean) => boolean
     setOverlayPreset: (preset: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-right') => void
+    resizeOverlay: (width: number, height: number) => void
     setupSensorsOneClick: () => Promise<{ status: string }>
   }
 ): void {
@@ -515,6 +516,11 @@ export function registerIpcHandlers(
       preset === 'bottom-right'
     ) {
       options.setOverlayPreset(preset)
+    }
+  })
+  ipcMain.handle(IPC_CHANNELS.OVERLAY_RESIZE, (_e, width: unknown, height: unknown) => {
+    if (typeof width === 'number' && typeof height === 'number') {
+      options.resizeOverlay(width, height)
     }
   })
 

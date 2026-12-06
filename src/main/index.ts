@@ -104,8 +104,17 @@ function applyNativeTheme(theme: AppSettings['theme']): void {
   nativeTheme.themeSource = theme
 }
 
-/** Рассчитать ширину/высоту окна оверлея под выбранный размер и активные метрики */
+/** Рассчитать стартовую ширину/высоту окна оверлея под выбранный размер и активные метрики */
 function calcOverlayDimensions(ov: OverlaySettings): { width: number; height: number } {
+  const scale = ov.size === 'lg' ? 1.15 : ov.size === 'sm' ? 0.88 : 1
+  const itemsWidth =
+    (ov.showCpu ? 78 : 0) +
+    (ov.showGpu ? 78 : 0) +
+    (ov.showRam ? 54 : 0) +
+    (ov.showFps ? 48 : 0) +
+    (ov.showNet ? 74 : 0) +
+    (ov.showTime ? 42 : 0)
+
   const count =
     (ov.showCpu ? 1 : 0) +
     (ov.showGpu ? 1 : 0) +
@@ -114,31 +123,66 @@ function calcOverlayDimensions(ov: OverlaySettings): { width: number; height: nu
     (ov.showNet ? 1 : 0) +
     (ov.showTime ? 1 : 0)
 
-  const itemW = ov.size === 'lg' ? 128 : ov.size === 'sm' ? 90 : 108
-  const basePad = ov.locked ? 36 : 64
-  const width = Math.max(220, count * itemW + basePad)
-  const height = ov.size === 'lg' ? 50 : ov.size === 'sm' ? 34 : 42
+  const separatorsW = Math.max(0, count - 1) * 11
+  const basePad = ov.locked ? 24 : 62
+  const width = Math.max(96, Math.round((itemsWidth + separatorsW + basePad) * scale))
+  const height = ov.size === 'lg' ? 34 : ov.size === 'sm' ? 24 : 28
   return { width, height }
+}
+
+/** Подогнать размер окна оверлея точно под его DOM-содержимое */
+function resizeOverlayWindow(width: number, height: number): void {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return
+  const safeW = Math.max(80, Math.min(1200, Math.ceil(width)))
+  const safeH = Math.max(22, Math.min(80, Math.ceil(height)))
+  const [curW, curH] = overlayWindow.getSize()
+  if (curW === safeW && curH === safeH) return
+  overlayWindow.setResizable(true)
+  overlayWindow.setSize(safeW, safeH)
+  overlayWindow.setResizable(false)
+}
+
+/** Оповестить окна и трей об изменении параметров оверлея */
+function broadcastOverlaySettings(ov: OverlaySettings): void {
+  trayService?.setOverlayLocked(ov.locked)
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(IPC_CHANNELS.OVERLAY_SETTINGS_CHANGED, ov)
+  }
+  if (overlayWindow && !overlayWindow.isDestroyed()) {
+    overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY_SETTINGS_CHANGED, ov)
+  }
+}
+
+/** Сбросить блокировку оверлея (чтобы при повторном включении он всегда был откреплён) */
+function resetOverlayLock(): OverlaySettings {
+  const current = settingsStore.get('overlay')
+  if (!current.locked) return current
+  const unlocked: OverlaySettings = { ...current, locked: false }
+  settingsStore.set('overlay', unlocked)
+  return unlocked
 }
 
 /** Применить настройки размера, закрепления и прозрачности к открытому окну оверлея */
 function applyOverlaySettings(ov: OverlaySettings): void {
-  trayService?.setOverlayLocked(ov.locked)
+  broadcastOverlaySettings(ov)
   if (!overlayWindow || overlayWindow.isDestroyed()) return
 
   const { width, height } = calcOverlayDimensions(ov)
-  overlayWindow.setResizable(true)
-  overlayWindow.setSize(width, height)
-  overlayWindow.setResizable(false)
+  resizeOverlayWindow(width, height)
   overlayWindow.setIgnoreMouseEvents(ov.locked, { forward: true })
-  overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY_SETTINGS_CHANGED, ov)
 }
 
 function setOverlayPresetPosition(
   preset: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-right'
 ): void {
   const ov = settingsStore.get('overlay')
-  const { width, height } = calcOverlayDimensions(ov)
+  const [winW, winH] =
+    overlayWindow && !overlayWindow.isDestroyed()
+      ? overlayWindow.getSize()
+      : (() => {
+          const d = calcOverlayDimensions(ov)
+          return [d.width, d.height]
+        })()
   const wa = screen.getPrimaryDisplay().workArea
   const margin = 14
 
@@ -146,14 +190,14 @@ function setOverlayPresetPosition(
   let y = wa.y + margin
 
   if (preset === 'top-center') {
-    x = wa.x + Math.round((wa.width - width) / 2)
+    x = wa.x + Math.round((wa.width - winW) / 2)
   } else if (preset === 'top-right') {
-    x = wa.x + wa.width - width - margin
+    x = wa.x + wa.width - winW - margin
   } else if (preset === 'bottom-left') {
-    y = wa.y + wa.height - height - margin
+    y = wa.y + wa.height - winH - margin
   } else if (preset === 'bottom-right') {
-    x = wa.x + wa.width - width - margin
-    y = wa.y + wa.height - height - margin
+    x = wa.x + wa.width - winW - margin
+    y = wa.y + wa.height - winH - margin
   }
 
   const nextOv: OverlaySettings = { ...ov, position: { x, y } }
@@ -171,21 +215,31 @@ function setOverlayLockedState(locked: boolean): boolean {
   return locked
 }
 
+function notifyOverlayVisibility(visible: boolean): void {
+  trayService?.setOverlayVisible(visible)
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(IPC_CHANNELS.OVERLAY_STATE_CHANGED, visible)
+  }
+}
+
 function toggleOverlayWindow(): boolean {
-  const ov = settingsStore.get('overlay')
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     if (overlayWindow.isVisible()) {
       overlayWindow.hide()
-      trayService?.setOverlayVisible(false)
+      const unlocked = resetOverlayLock()
+      broadcastOverlaySettings(unlocked)
+      notifyOverlayVisibility(false)
       return false
     } else {
-      applyOverlaySettings(ov)
+      const unlocked = resetOverlayLock()
+      applyOverlaySettings(unlocked)
       overlayWindow.showInactive()
-      trayService?.setOverlayVisible(true)
+      notifyOverlayVisibility(true)
       return true
     }
   }
 
+  const ov = resetOverlayLock()
   const { width, height } = calcOverlayDimensions(ov)
   const wa = screen.getPrimaryDisplay().workArea
   const startX = ov.position?.x ?? wa.x + Math.max(16, Math.round((wa.width - width) / 2))
@@ -212,7 +266,7 @@ function toggleOverlayWindow(): boolean {
   })
 
   overlayWindow.setAlwaysOnTop(true, 'screen-saver')
-  overlayWindow.setIgnoreMouseEvents(ov.locked, { forward: true })
+  overlayWindow.setIgnoreMouseEvents(false, { forward: true })
 
   let posTimer: NodeJS.Timeout | null = null
   overlayWindow.on('move', () => {
@@ -228,7 +282,9 @@ function toggleOverlayWindow(): boolean {
 
   overlayWindow.on('closed', () => {
     overlayWindow = null
-    trayService?.setOverlayVisible(false)
+    const unlocked = resetOverlayLock()
+    broadcastOverlaySettings(unlocked)
+    notifyOverlayVisibility(false)
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -237,8 +293,8 @@ function toggleOverlayWindow(): boolean {
     void overlayWindow.loadFile(path.join(__dirname, '../renderer/index.html'), { hash: '/overlay' })
   }
 
-  trayService?.setOverlayVisible(true)
-  trayService?.setOverlayLocked(ov.locked)
+  broadcastOverlaySettings(ov)
+  notifyOverlayVisibility(true)
   return true
 }
 
@@ -427,6 +483,9 @@ function startPollingLoop(intervalSec: number): void {
 
 function createMainWindow(): void {
   const settings = settingsStore.getAll()
+  if (settings.overlay.locked) {
+    settingsStore.set('overlay', { ...settings.overlay, locked: false })
+  }
   applyNativeTheme(settings.theme)
 
   const bounds = getSafeWindowBounds()
@@ -549,6 +608,7 @@ function createMainWindow(): void {
       Boolean(overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.isVisible()),
     setOverlayLocked: setOverlayLockedState,
     setOverlayPreset: setOverlayPresetPosition,
+    resizeOverlay: resizeOverlayWindow,
     setupSensorsOneClick
   })
 

@@ -26,7 +26,7 @@ export const Sidebar: React.FC = () => {
       return false
     }
   })
-  const [version, setVersion] = useState<string>('1.1.0')
+  const [version, setVersion] = useState<string>('1.2.0')
 
   const navItems = [
     { to: '/', label: tr('Обзор', 'Overview'), shortcut: 'Ctrl+1', icon: LayoutDashboard, end: true },

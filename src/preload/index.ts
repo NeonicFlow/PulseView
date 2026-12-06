@@ -168,6 +168,10 @@ const api = {
       preset: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-right'
     ): Promise<void> => ipcRenderer.invoke('overlay:set-preset', preset),
 
+    /** Подогнать размер окна мини-оверлея точно под его содержимое */
+    resizeOverlay: (width: number, height: number): Promise<void> =>
+      ipcRenderer.invoke('overlay:resize', width, height),
+
     /** Подписаться на обновление настроек оверлея в реальном времени */
     onOverlaySettingsChanged: (
       callback: (settings: import('../shared/types').OverlaySettings) => void
@@ -181,6 +185,17 @@ const api = {
       ipcRenderer.on('overlay:settings-changed', listener)
       return () => {
         ipcRenderer.removeListener('overlay:settings-changed', listener)
+      }
+    },
+
+    /** Подписаться на изменение видимости мини-оверлея */
+    onOverlayStateChanged: (callback: (visible: boolean) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, visible: boolean): void => {
+        callback(visible)
+      }
+      ipcRenderer.on('overlay:state-changed', listener)
+      return () => {
+        ipcRenderer.removeListener('overlay:state-changed', listener)
       }
     },
 

@@ -6,7 +6,7 @@ import { StatusBadge } from '../common/StatusBadge'
 
 const AboutPage: React.FC = () => {
   const { effectiveTheme, tr } = useThemeContext()
-  const [version, setVersion] = useState('1.1.0')
+  const [version, setVersion] = useState('1.2.0')
 
   useEffect(() => {
     window.api.app
@@ -21,6 +21,10 @@ const AboutPage: React.FC = () => {
 
   const handleOpenWebsite = (): void => {
     void window.api.app.openExternal('https://neonicflow.ru')
+  }
+
+  const handleOpenBoosty = (): void => {
+    void window.api.app.openExternal('https://boosty.to/neonicflow')
   }
 
   return (
@@ -95,20 +99,32 @@ const AboutPage: React.FC = () => {
         )}
       </div>
 
-      {/* Информация об авторе и сайт разработчика */}
+      {/* Информация об авторе, сайт разработчика и Boosty */}
       <div className="about-author-box">
         <div className="label">
           {tr('Разработчик:', 'Developer:')} <strong style={{ color: 'var(--text-primary)' }}>neonicflow</strong>
         </div>
-        <button
-          type="button"
-          className="about-link-btn"
-          onClick={handleOpenWebsite}
-          title={tr('Открыть https://neonicflow.ru в браузере', 'Open https://neonicflow.ru in browser')}
-        >
-          <span>neonicflow.ru</span>
-          <ExternalLink size={13} />
-        </button>
+        <div className="about-links">
+          <button
+            type="button"
+            className="about-link-btn"
+            onClick={handleOpenWebsite}
+            title={tr('Открыть https://neonicflow.ru в браузере', 'Open https://neonicflow.ru in browser')}
+          >
+            <span>neonicflow.ru</span>
+            <ExternalLink size={13} />
+          </button>
+          <span className="label">·</span>
+          <button
+            type="button"
+            className="about-link-btn"
+            onClick={handleOpenBoosty}
+            title={tr('Поддержать на Boosty (https://boosty.to/neonicflow)', 'Support on Boosty (https://boosty.to/neonicflow)')}
+          >
+            <span>Boosty</span>
+            <ExternalLink size={13} />
+          </button>
+        </div>
       </div>
 
       <div className="about-tech">
